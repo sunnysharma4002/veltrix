@@ -286,11 +286,11 @@ function metricCard({ label, iconName, value, detail, progress, tone = '', text 
   return `<div class="metric ${tone}"><div class="metric-top">${iconChip(iconName)}<small>${esc(label)}</small></div><strong class="metric-value ${text ? 'is-text' : ''}">${esc(value)}</strong><span class="metric-detail">${esc(detail)}</span>${known ? `<progress aria-label="${esc(aria)}" max="100" value="${progress}"></progress>` : ''}</div>`;
 }
 function metricCards() {
-  const { cpu_percent: cpu, cpu_temp_c: temp, memory_percent: memory, memory_total_gb: total, disk_free_percent: disk, gpu } = system;
+  const { cpu_percent: cpu, cpu_temp_c: temp, cpu_temp_source: tempSource, memory_percent: memory, memory_total_gb: total, disk_free_percent: disk, gpu } = system;
   const memoryUsed = finite(total) && finite(memory) ? Math.round(total * memory / 10) / 10 : null;
   return [
     metricCard({ label: 'PROCESSOR', iconName: 'cpu', value: finite(cpu) ? `${cpu}%` : '—', detail: finite(cpu) ? (system.cpu_model || 'Processor load') : 'No reading', progress: finite(cpu) ? cpu : null, tone: finite(cpu) && cpu > 80 ? 'warn' : '' }),
-    metricCard({ label: 'CPU TEMPERATURE', iconName: 'thermometer', value: finite(temp) ? `${temp}°C` : '—', detail: finite(temp) ? 'Thermal zone reading' : 'No reading', tone: finite(temp) && temp > 85 ? 'warn' : '' }),
+    metricCard({ label: 'CPU TEMPERATURE', iconName: 'thermometer', value: finite(temp) ? `${temp}°C` : '—', detail: finite(temp) ? (tempSource === 'sensor' ? 'Live CPU sensor' : 'Thermal zone reading') : 'No reading', tone: finite(temp) && temp > 85 ? 'warn' : '' }),
     metricCard({ label: 'GRAPHICS', iconName: 'display', value: gpu || '—', detail: gpu ? 'Graphics adapter' : 'No reading', text: true }),
     metricCard({ label: 'MEMORY', iconName: 'ram', value: memoryUsed != null ? `${memoryUsed} GB` : finite(memory) ? `${memory}%` : '—', detail: memoryUsed != null ? `of ${total} GB in use · ${memory}%` : finite(memory) ? 'Memory in use' : 'No reading', progress: finite(memory) ? memory : null, tone: finite(memory) && memory > 80 ? 'warn' : '' }),
     metricCard({ label: 'SYSTEM DISK', iconName: 'disk', value: finite(disk) ? `${disk}% free` : '—', detail: finite(disk) ? 'Free space available' : 'No reading', progress: finite(disk) ? Math.round((100 - disk) * 10) / 10 : null, tone: finite(disk) && disk < 15 ? 'warn' : '', aria: 'System drive usage' })
@@ -1394,6 +1394,7 @@ document.addEventListener?.('error', event => {
 render(); refresh();
 if (window.__TAURI__?.core?.invoke) {
   invoke('is_admin').then(value => { adminSession = Boolean(value); if (page === 'startup') render(); }).catch(() => {});
+  invoke('start_thermal_monitor').catch(() => {});
 }
 
 

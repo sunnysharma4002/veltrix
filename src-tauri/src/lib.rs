@@ -27,6 +27,112 @@ fn write_bundled_wallpaper(theme: &str) -> Result<(), String> {
     std::fs::write(dir.join(format!("wallpaper-{theme}.png")), bytes).map_err(|e| e.to_string())
 }
 
+const LHM_LIB: &[u8] = include_bytes!("../thermal/LibreHardwareMonitorLib.dll");
+const LHM_JSON: &[u8] = include_bytes!("../thermal/Newtonsoft.Json.dll");
+const THERMAL_MONITOR_PS: &str = r#"$ErrorActionPreference='Stop'
+$dir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$out = Join-Path $dir 'cpu-temp.json'
+$mutex = New-Object System.Threading.Mutex($false, 'Global\VeltrixThermalMonitor')
+if(-not $mutex.WaitOne(0)){ exit 0 }
+$deadline = (Get-Date).AddHours(12)
+try {
+  Add-Type -Path (Join-Path $dir 'LibreHardwareMonitorLib.dll')
+  $c = New-Object LibreHardwareMonitor.Hardware.Computer
+  $c.IsCpuEnabled = $true
+  $c.Open()
+  while((Get-Date) -lt $deadline -and -not (Test-Path (Join-Path $dir 'stop.flag'))){
+    $best = $null
+    foreach($h in $c.Hardware){
+      if($h.HardwareType -ne [LibreHardwareMonitor.Hardware.HardwareType]::Cpu){ continue }
+      $h.Update()
+      foreach($s in $h.Sensors){
+        if($s.SensorType -eq [LibreHardwareMonitor.Hardware.SensorType]::Temperature -and $null -ne $s.Value -and $s.Value -gt 0 -and $s.Value -lt 125){
+          if($null -eq $best -or $s.Value -gt $best){ $best = [double]$s.Value }
+        }
+      }
+    }
+    if($null -ne $best){
+      $payload = '{"c":' + [math]::Round($best,1) + ',"t":' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + '}'
+      $tmp = $out + '.tmp'
+      Set-Content -LiteralPath $tmp -Value $payload -Encoding ASCII
+      Move-Item -LiteralPath $tmp -Destination $out -Force
+    }
+    Start-Sleep -Milliseconds 1000
+  }
+  $c.Close()
+} catch {
+  $msg = ($_.Exception.Message -replace '[\\"\r\n]',' ')
+  $payload = '{"e":"' + $msg + '","t":' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + '}'
+  Set-Content -LiteralPath $out -Value $payload -Encoding ASCII
+} finally {
+  try { $mutex.ReleaseMutex() } catch {}
+}
+"#;
+
+fn local_data_dir() -> Result<std::path::PathBuf, String> {
+    let dir = std::path::PathBuf::from(
+        std::env::var("LOCALAPPDATA").map_err(|e| e.to_string())?,
+    )
+    .join("VeltrixOptimizer");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+fn write_if_changed(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    if let Ok(existing) = std::fs::read(path) {
+        if existing == bytes {
+            return Ok(());
+        }
+    }
+    std::fs::write(path, bytes).map_err(|e| e.to_string())
+}
+fn ensure_thermal_files() -> Result<std::path::PathBuf, String> {
+    let dir = local_data_dir()?.join("thermal");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    write_if_changed(&dir.join("LibreHardwareMonitorLib.dll"), LHM_LIB)?;
+    write_if_changed(&dir.join("Newtonsoft.Json.dll"), LHM_JSON)?;
+    write_if_changed(&dir.join("monitor.ps1"), THERMAL_MONITOR_PS.as_bytes())?;
+    Ok(dir)
+}
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+fn read_cpu_temp() -> Option<f64> {
+    let path = local_data_dir().ok()?.join("thermal").join("cpu-temp.json");
+    let text = std::fs::read_to_string(path).ok()?;
+    let value: Value = serde_json::from_str(&text).ok()?;
+    let stamp = value.get("t")?.as_u64()?;
+    if now_ms().saturating_sub(stamp) > 10_000 {
+        return None;
+    }
+    let temp = value.get("c")?.as_f64()?;
+    if temp.is_finite() && temp > 0.0 && temp < 125.0 {
+        Some((temp * 10.0).round() / 10.0)
+    } else {
+        None
+    }
+}
+#[tauri::command]
+async fn start_thermal_monitor() -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        if read_cpu_temp().is_some() {
+            return Ok(true);
+        }
+        let dir = ensure_thermal_files()?;
+        let _ = std::fs::remove_file(dir.join("stop.flag"));
+        let monitor = dir.join("monitor.ps1").display().to_string().replace('\'', "''");
+        let launch = format!(
+            "$p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File','{monitor}'); $p.Id"
+        );
+        ps(&launch)?;
+        Ok(true)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 fn ps(script: &str) -> Result<String, String> {
     let script = format!(
         "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[System.Text.Encoding]::UTF8; {script}; if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}"
@@ -107,7 +213,7 @@ async fn overview() -> Result<Value, String> {
 }
 
 fn read_overview() -> Result<Value, String> {
-    json_ps(
+    let mut value = json_ps(
         r#"
         $processors = @(Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue)
         $perf = Get-CimInstance Win32_PerfFormattedData_Counters_ProcessorInformation -ErrorAction SilentlyContinue | Where-Object {$_.Name -eq '_Total'} | Select-Object -First 1
@@ -128,27 +234,29 @@ fn read_overview() -> Result<Value, String> {
         $cpuTemp = $null
         try {
             $samples = Get-Counter '\Thermal Zone Information(*)\High Precision Temperature' -ErrorAction Stop | Select-Object -ExpandProperty CounterSamples
-            $temps = @($samples | Where-Object {$_.CookedValue -gt 0} | ForEach-Object {[math]::Round(($_.CookedValue/10)-273.15,1)} | Where-Object {$_ -gt 0 -and $_ -lt 150})
+            $temps = @($samples | Where-Object {$_.CookedValue -gt 0} | ForEach-Object {[math]::Round(($_.CookedValue/10)-273.15,1)} | Where-Object {$_ -ge 20 -and $_ -lt 125})
             if($temps.Count){$cpuTemp = ($temps | Measure-Object -Maximum).Maximum}
         } catch {}
         if($null -eq $cpuTemp) {
             try {
                 $samples = Get-Counter '\Thermal Zone Information(*)\Temperature' -ErrorAction Stop | Select-Object -ExpandProperty CounterSamples
-                $temps = @($samples | Where-Object {$_.CookedValue -gt 0} | ForEach-Object {[math]::Round($_.CookedValue-273.15,1)} | Where-Object {$_ -gt 0 -and $_ -lt 150})
+                $temps = @($samples | Where-Object {$_.CookedValue -gt 0} | ForEach-Object {[math]::Round($_.CookedValue-273.15,1)} | Where-Object {$_ -ge 20 -and $_ -lt 125})
                 if($temps.Count){$cpuTemp = ($temps | Measure-Object -Maximum).Maximum}
             } catch {}
         }
         if($null -eq $cpuTemp) {
             try {
                 $zones = @(Get-CimInstance -Namespace root/WMI -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction Stop)
-                $temps = @($zones | ForEach-Object {[math]::Round(($_.CurrentTemperature/10)-273.15,1)} | Where-Object {$_ -gt 0 -and $_ -lt 150})
+                $temps = @($zones | ForEach-Object {[math]::Round(($_.CurrentTemperature/10)-273.15,1)} | Where-Object {$_ -ge 20 -and $_ -lt 125})
                 if($temps.Count){$cpuTemp = ($temps | Measure-Object -Maximum).Maximum}
             } catch {}
         }
+        $cpuTempSource = if($null -ne $cpuTemp){'thermal'}else{$null}
         [pscustomobject]@{system=[pscustomobject]@{
             cpu_percent=$(if($null -ne $cpu){[math]::Round($cpu,1)});
             cpu_model=($processors | Select-Object -First 1).Name;
             cpu_temp_c=$cpuTemp;
+            cpu_temp_source=$cpuTempSource;
             memory_percent=$(if($total -gt 0){[math]::Round((($total-$free)/$total)*100,1)});
             memory_total_gb=$(if($total -gt 0){[math]::Round($total/1MB,1)});
             os=$os.Caption;
@@ -159,7 +267,12 @@ fn read_overview() -> Result<Value, String> {
             admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
         }} | ConvertTo-Json -Compress
         "#,
-    )
+    )?;
+    if let Some(temp) = read_cpu_temp() {
+        value["system"]["cpu_temp_c"] = serde_json::json!(temp);
+        value["system"]["cpu_temp_source"] = serde_json::json!("sensor");
+    }
+    Ok(value)
 }
 
 #[tauri::command]
@@ -1056,6 +1169,7 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             overview,
+            start_thermal_monitor,
             module_data,
             run_action,
             set_tweak,
