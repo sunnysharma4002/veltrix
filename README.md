@@ -1,4 +1,4 @@
-# HEXLOOP OPTIMIZER
+# VELTRIX OPTIMIZER
 
 Free Windows x64 optimizer built with Rust, Tauri 2, and vanilla JavaScript.
 
@@ -26,11 +26,11 @@ npx tauri dev
 
 ## Release files
 
-`dist\Hexloop-Optimizer-0.1.0-x64.exe` is standalone executable.
+`dist\Veltrix-Optimizer-0.1.0-x64.exe` is standalone executable.
 
-`dist\Hexloop-Optimizer-0.1.0-x64-setup.exe` is NSIS installer.
+`dist\Veltrix-Optimizer-0.1.0-x64-setup.exe` is NSIS installer.
 
-`dist\Hexloop-Optimizer-0.1.0-x64.zip` bundles the standalone executable, installer, and README.
+`dist\Veltrix-Optimizer-0.1.0-x64.zip` bundles the standalone executable, installer, and README.
 
 All files target Windows x64. No account, licence, subscription, or activation required.
 

@@ -1,4 +1,4 @@
-const invoke = window.__TAURI__?.core?.invoke ?? (async () => { throw new Error('Open HEXLOOP in the Windows desktop app to load system data.'); });
+const invoke = window.__TAURI__?.core?.invoke ?? (async () => { throw new Error('Open Veltrix in the Windows desktop app to load system data.'); });
 
 const nav = [
   ['PLAY', 'overview', 'Overview', 'grid'], ['PLAY', 'emulators', 'Emulators', 'game'], ['PLAY', 'software', 'Software', 'box'],
@@ -26,7 +26,7 @@ const EMULATOR_PRESETS = [
   { id: 'balanced', name: 'Balanced', detail: '4 cores · 6 GB RAM · 1080p · 90 FPS', icon: 'sliders', config: { cpu: 4, ram: 6144, resolution: '1920x1080', fps: 90, renderer: 'vulkan' } },
   { id: 'quality', name: 'Quality', detail: '8 cores · 8 GB RAM · 1440p · 120 FPS', icon: 'rocket', config: { cpu: 8, ram: 8192, resolution: '2560x1440', fps: 120, renderer: 'vulkan' } }
 ];
-const EMULATOR_CONFIG_KEY = 'hexloop.emulatorConfigs';
+const EMULATOR_CONFIG_KEY = 'veltrix.emulatorConfigs';
 const emulatorConfigs = loadEmulatorConfigs();
 function loadEmulatorConfigs() {
   try {
@@ -56,7 +56,7 @@ const USAGE_WINDOW_MS = 60000;
 const activity = [];
 const snapshots = new Map();
 const pendingScans = new Map();
-const THEME_KEY = 'hexloop.theme';
+const THEME_KEY = 'veltrix.theme';
 const THEMES = ['system', 'light', 'dark'];
 let themePref = loadThemePref();
 
@@ -242,7 +242,7 @@ const actionPrompts = {
   undo_gaming_tweaks: 'Restore the previous gaming tweaks values?',
   toggle_mouse_acceleration: 'Turn off Windows Enhance pointer precision? Previous values will be saved for undo.',
   undo_mouse_acceleration: 'Restore the previous mouse acceleration settings?',
-  activate_performance_plan: 'Create and activate HEXLOOP Maximum Performance power plan? Your current plan will be saved for restore.',
+  activate_performance_plan: 'Create and activate Veltrix Maximum Performance power plan? Your current plan will be saved for restore.',
   restore_power_plan: 'Restore your previous power plan?',
   disable_hyperv: 'Disable Hyper-V hypervisor launch at boot? This requires a Windows restart to take effect.',
   enable_hyperv: 'Re-enable Hyper-V hypervisor launch at boot? This requires a Windows restart to take effect.',
@@ -257,8 +257,8 @@ const actionPrompts = {
   task_manager: 'Open Task Manager to manage startup apps?',
   apply_registry_profile: 'Apply this registry profile? Previous values will be saved for undo.',
   toggle_mouse_macro: 'Toggle global mouse macro? This is a stub implementation.',
-  open_config_folder: 'Open the HEXLOOP configuration folder in File Explorer?',
-  generate_wallpaper: 'Generate a HEXLOOP-branded wallpaper?',
+  open_config_folder: 'Open the Veltrix configuration folder in File Explorer?',
+  generate_wallpaper: 'Generate a Veltrix-branded wallpaper?',
   set_wallpaper: 'Set the generated wallpaper as desktop background?',
   toggle_sounds: 'Toggle interaction sounds?',
   toggle_reduce_motion: 'Toggle reduce motion?',
@@ -477,7 +477,7 @@ function settingsRow(iconName, title, detail, titleAttr = '') {
 }
 function settingsRows(item) {
   return [
-    settingsRow('gear', 'HEXLOOP Optimizer', `Version ${item.version || 'Unavailable'} · Windows x64`),
+    settingsRow('gear', 'Veltrix Optimizer', `Version ${item.version || 'Unavailable'} · Windows x64`),
     settingsRow('shield', 'Windows access', item.admin ? 'Administrator' : 'Standard user'),
     settingsRow('folder', 'Local data folder', item.dataPath || 'Unavailable', item.dataPath || '')
   ];
@@ -488,7 +488,7 @@ function rowFor(item) {
   if (page === 'uninstaller') return `<div class="data-row"><span class="row-icon">${svg('trash')}</span><div class="row-main"><b title="${esc(item.name)}">${esc(item.name ?? '-')}</b><small>${esc(item.publisher || 'Unknown publisher')} · ${esc(item.version || '-')}</small></div><button class="button danger-button" data-uninstall="${esc(item.name)}">Uninstall</button></div>`;
   if (page === 'emulators') return `<article class="emulator-card">${iconChip('game')}<div class="emulator-copy"><h3>${esc(item.name || 'Android emulator')}</h3><span class="status-chip">Installed</span></div><p>Supported Android emulator detected on this PC.</p><div class="info-boxes"><div class="info-box"><small>Version</small><b>${esc(item.version || 'Not reported')}</b></div><div class="info-box"><small>Install location</small><b title="${esc(item.location || '')}">${esc(item.location || 'Not reported')}</b></div><div class="info-box"><small>Control</small><b>Stop processes</b></div></div><div class="emulator-actions"><button class="button primary" data-stop-emulator="${esc(item.name)}">Stop processes</button></div></article>`;
   if (page === 'networking') return `<div class="data-row adapter-row"><span class="row-icon">${svg('network')}</span><div class="row-main"><b>${esc(item.Name || 'Unknown adapter')}</b><small>${esc(item.MacAddress || 'Network adapter')}</small></div><span class="status-chip ${item.Status === 'Up' ? '' : 'is-muted'}">${esc(item.Status || 'Unknown')}</span><div class="row-col"><small>Link speed</small><b>${esc(item.LinkSpeed || '-')}</b></div><div class="row-col"><small>IPv4</small><b title="${esc(item.IPv4)}">${esc(item.IPv4 || '-')}</b></div><div class="row-col"><small>Gateway</small><b>${esc(item.Gateway || '-')}</b></div><div class="row-col"><small>DNS servers</small><b title="${esc(item.DNS)}">${esc(item.DNS || '-')}</b></div></div>`;
-  if (page === 'startup') return `<div class="data-row startup-row"><span class="row-icon">${svg('rocket')}</span><div class="row-main"><b>${esc(item.name)}</b><small title="${esc(item.command)}">${esc(item.command)}</small></div><span class="source-badge">${esc(item.source || 'Registry')}</span><span class="status-chip ${item.enabled ? '' : 'is-muted'}">${item.enabled ? 'Enabled' : 'Disabled'}</span>${item.scope === 'All Users' && adminSession === false ? `<span class="status-chip is-warn" title="Restart HEXLOOP as administrator to change machine startup entries">Admin required</span>` : `<button aria-pressed="${Boolean(item.enabled)}" class="toggle ${item.enabled ? 'on' : ''}" data-startup="${esc(item.id)}" data-enabled="${item.enabled ? '0' : '1'}" aria-label="Toggle ${esc(item.name)}"></button>`}</div>`;
+  if (page === 'startup') return `<div class="data-row startup-row"><span class="row-icon">${svg('rocket')}</span><div class="row-main"><b>${esc(item.name)}</b><small title="${esc(item.command)}">${esc(item.command)}</small></div><span class="source-badge">${esc(item.source || 'Registry')}</span><span class="status-chip ${item.enabled ? '' : 'is-muted'}">${item.enabled ? 'Enabled' : 'Disabled'}</span>${item.scope === 'All Users' && adminSession === false ? `<span class="status-chip is-warn" title="Restart Veltrix as administrator to change machine startup entries">Admin required</span>` : `<button aria-pressed="${Boolean(item.enabled)}" class="toggle ${item.enabled ? 'on' : ''}" data-startup="${esc(item.id)}" data-enabled="${item.enabled ? '0' : '1'}" aria-label="Toggle ${esc(item.name)}"></button>`}</div>`;
   if (page === 'drivers') {
     const ok = item.Status === 'OK';
     const errorCode = item.ErrorCode != null && item.ErrorCode !== 0 ? `Issue ${item.ErrorCode}` : '';
@@ -611,7 +611,7 @@ function emulatorDetailPage() {
       <div class="preset-grid">${presets}</div>
     </section>
     <section class="panel panel-margin-top">
-      <div class="panel-head">${iconChip('sliders')}<div class="panel-title"><h3>Instance configuration</h3><small>Saved locally to your HEXLOOP configuration folder.</small></div><button class="button primary" data-save-emulator="${engine.id}">Save configuration</button></div>
+      <div class="panel-head">${iconChip('sliders')}<div class="panel-title"><h3>Instance configuration</h3><small>Saved locally to your Veltrix configuration folder.</small></div><button class="button primary" data-save-emulator="${engine.id}">Save configuration</button></div>
       <div class="config-grid config-grid-detail">
         <label>CPU threads <select data-engine="${engine.id}" data-config="cpu">${options([2, 4, 6, 8], config.cpu)}</select></label>
         <label>Memory (MB) <select data-engine="${engine.id}" data-config="ram">${options([2048, 4096, 6144, 8192, 12288], config.ram)}</select></label>
@@ -974,7 +974,7 @@ function tweaksPage() {
         </article>
         <article class="toggle-card">
           <div class="toggle-icon">${iconChip('bolt')}</div>
-          <div class="toggle-copy"><b>Windows Power Plan</b><span class="badge badge-orange">POWER POLICY</span><small>Creates and activates HEXLOOP Maximum Performance — High Performance base on laptops, Ultimate Performance base on desktops. Restore returns to your previous plan.</small></div>
+          <div class="toggle-copy"><b>Windows Power Plan</b><span class="badge badge-orange">POWER POLICY</span><small>Creates and activates Veltrix Maximum Performance — High Performance base on laptops, Ultimate Performance base on desktops. Restore returns to your previous plan.</small></div>
           <div class="toggle-action">
             <button class="button primary" data-action="activate_performance_plan" ${actionRunning || busy || scanError ? 'disabled' : ''}>Set Active</button>
             <button class="button" data-action="restore_power_plan" ${actionRunning || busy || scanError ? 'disabled' : ''}>Restore</button>
@@ -1116,14 +1116,14 @@ function settingsPage() {
   const logHtml = activity.length
     ? `<div class="log-box">${activityItemsHtml('No diagnostics exported this session.')}</div>`
     : `<div class="log-box"><div class="activity-footer">No diagnostics exported this session.</div></div>`;
-  return header('Settings', 'Shape the workspace around the way you use HEXLOOP.', `${button('open_config_folder', 'Open config folder', true)}`, 'SYSTEM') + noticeHtml() + `
+  return header('Settings', 'Shape the workspace around the way you use Veltrix.', `${button('open_config_folder', 'Open config folder', true)}`, 'SYSTEM') + noticeHtml() + `
     <section class="panel appearance-card">
       <div class="card-heading"><div><h2>Appearance</h2><p>Choose a light or dark environment, or follow Windows automatically.</p></div></div>
       <div class="theme-grid">${tiles}</div>
       <p class="card-note">Theme changes apply immediately and are remembered on this PC.</p>
     </section>
     <section class="panel appearance-card panel-margin-top">
-      <div class="card-heading"><div><h2>Wallpaper</h2><p>Generate and set HEXLOOP-branded wallpapers for your desktop.</p></div></div>
+      <div class="card-heading"><div><h2>Wallpaper</h2><p>Generate and set Veltrix-branded wallpapers for your desktop.</p></div></div>
       <div class="audit-actions">
         <button class="button primary" data-action="generate_wallpaper" data-action-args='{"theme":"light"}'>Generate Light</button>
         <button class="button primary" data-action="generate_wallpaper" data-action-args='{"theme":"dark"}'>Generate Dark</button>
@@ -1173,12 +1173,12 @@ function settingsPage() {
     </div>
     <section class="panel about-card">
       <div class="about-copy">
-        <h2>About HEXLOOP Optimizer</h2>
+        <h2>About Veltrix Optimizer</h2>
         <p>Native Windows client and local configuration.</p>
         <p>Version ${esc(info.version || 'Unavailable')} · Windows x64</p>
         <p>Local only. No account, cloud sync, or background telemetry.</p>
       </div>
-      <div class="about-side"><span class="status-chip">${info.admin ? 'Administrator session' : 'Standard user session'}</span><small>HEXLOOP OPTIMIZER</small></div>
+      <div class="about-side"><span class="status-chip">${info.admin ? 'Administrator session' : 'Standard user session'}</span><small>VELTRIX OPTIMIZER</small></div>
     </section>`;
 }
 function modulePage() {
@@ -1198,10 +1198,10 @@ function modulePage() {
 function shell(content) {
   return `<div class="app-frame"><div class="app-shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">H</span><span class="brand-name">HEX<span>LOOP</span></span><span class="brand-tag">OPTIMIZER</span></div>
+      <div class="brand"><span class="brand-mark">V</span><span class="brand-name">VEL<span>TRIX</span></span><span class="brand-tag">OPTIMIZER</span></div>
       <label class="side-search">${svg('search')}<input type="search" data-search-shortcut aria-label="Search pages and actions" placeholder="Search pages"><kbd>Ctrl+K</kbd></label>
       <div class="side-scroll">${['PLAY', 'OPTIMIZE', 'SYSTEM'].map(group => `<div class="nav-group"><div class="group-label">${group}</div>${nav.filter(item => item[0] === group).map(item => `<button class="nav-item ${page === item[1] ? 'active' : ''}" data-page="${item[1]}">${svg(item[3])}<span>${item[2]}</span>${page === item[1] ? '<i class="active-dot"></i>' : ''}</button>`).join('')}</div>`).join('')}</div>
-      <div class="side-footer"><div class="user-dot">H</div><span><b>HEXLOOP</b><small>Local workspace</small></span><span class="local-indicator" aria-label="Local-only mode">LOCAL ONLY</span></div>
+      <div class="side-footer"><div class="user-dot">V</div><span><b>VELTRIX</b><small>Local workspace</small></span><span class="local-indicator" aria-label="Local-only mode">LOCAL ONLY</span></div>
     </aside>
     <main>${notice ? `<div class="notice ${noticeKind}" role="status">${esc(notice)}</div>` : ''}${content}</main>
   </div></div>`;
@@ -1262,7 +1262,7 @@ function render() {
   });
   bind('[data-registry]', async ({ dataset }) => {
     const backup = dataset.registry === 'backup';
-    if (await confirmAction(backup ? 'Save current startup entries? This replaces the previous HEXLOOP startup backup.' : 'Import the saved startup registry backup? Existing entries with matching names will be overwritten.')) return runTask(backup ? 'Back up startup key' : 'Restore startup key', backup ? 'backup_registry' : 'restore_registry', undefined, true);
+    if (await confirmAction(backup ? 'Save current startup entries? This replaces the previous Veltrix startup backup.' : 'Import the saved startup registry backup? Existing entries with matching names will be overwritten.')) return runTask(backup ? 'Back up startup key' : 'Restore startup key', backup ? 'backup_registry' : 'restore_registry', undefined, true);
   });
   bind('[data-stop-emulator]', async ({ dataset }) => {
     const label = dataset.stopEmulator;

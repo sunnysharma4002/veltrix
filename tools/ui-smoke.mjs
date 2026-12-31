@@ -66,7 +66,7 @@ assert(css.includes('.status-strip') && css.includes('.bar-progress') && css.inc
 
 let html = setView({ page: 'overview' });
 assert(html.includes('app-shell') && html.includes('SYSTEM INTELLIGENCE'), 'initial shell/dashboard missing');
-assert(!html.includes('window-strip') && html.includes('HEXLOOP') && html.includes('brand-mark'), 'HEXLOOP shell/brand missing');
+assert(!html.includes('window-strip') && html.includes('VELTRIX') && html.includes('brand-mark'), 'VELTRIX shell/brand missing');
 assert(html.includes('Maintenance controls') && html.includes('Maintenance queue'), 'dashboard maintenance and log panels missing');
 assert(html.indexOf('Maintenance controls') < html.indexOf('Maintenance queue') && html.indexOf('Maintenance queue') > html.indexOf('hardware-strip'), 'overview log must sit at the bottom below maintenance controls');
 assert(html.includes('System headroom') && html.includes('Live usage') && html.includes('usage-chart') === false, 'overview headroom/live usage panels missing');
@@ -296,7 +296,7 @@ assert(html.includes('Requires administrator'), 'repair access note must fall ba
 
 // Settings: appearance themes, local version/access/path, diagnostics export, wallpaper, experience panels.
 html = setView({ page: 'settings', rows: [{ version: '0.1.0', admin: false, dataPath: 'C:\\Users\\Test\\AppData\\Local' }] });
-assert(html.includes('HEXLOOP Optimizer') && html.includes('Version 0.1.0 · Windows x64'), 'settings local version missing');
+assert(html.includes('Veltrix Optimizer') && html.includes('Version 0.1.0 · Windows x64'), 'settings local version missing');
 assert(html.includes('Standard user') && html.includes('C:\\Users\\Test\\AppData\\Local'), 'settings access/data path missing');
 assert(count(html, 'class="setting-row"') === 7 && html.includes('3 listed') === false, 'settings row count wrong (3 local + 4 experience)');
 assert(html.includes('export_diagnostics') && html.includes('Export diagnostics'), 'settings diagnostics export missing');
@@ -304,7 +304,7 @@ assert(html.includes('Appearance') && html.includes('Porcelain') && html.include
 assert(html.includes('Wallpaper') && html.includes('Generate Light') && html.includes('Generate Dark'), 'settings wallpaper panel missing');
 assert(html.includes('Experience') && html.includes('Interaction sounds') && html.includes('Reduce motion') && html.includes('Replay quick tour') && html.includes('Show welcome'), 'settings experience panel missing');
 html = setView({ page: 'settings', rows: [{ version: '0.1.0', admin: true, dataPath: 'C:\\Data' }] });
-assert(html.includes('Administrator') && html.includes('title="C:\\Data"') && html.includes('About HEXLOOP Optimizer'), 'settings admin/path/about missing');
+assert(html.includes('Administrator') && html.includes('title="C:\\Data"') && html.includes('About Veltrix Optimizer'), 'settings admin/path/about missing');
 html = setView({ page: 'settings', rows: [{ admin: false, dataPath: 'C:\\Data' }] });
 assert(html.includes('Version Unavailable · Windows x64'), 'missing settings version must be honest');
 html = setView({ page: 'settings', rows: [{ version: '0.1.0', admin: false, dataPath: 'C:\\Data' }], theme: 'dark' });

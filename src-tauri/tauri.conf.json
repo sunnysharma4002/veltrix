@@ -1,15 +1,15 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Hexloop Optimizer",
+  "productName": "Veltrix Optimizer",
   "version": "0.1.0",
-  "identifier": "com.hexloop.optimizer",
+  "identifier": "com.veltrix.optimizer",
   "build": {
     "frontendDist": "../src"
   },
   "app": {
     "windows": [
       {
-        "title": "Hexloop Optimizer",
+        "title": "Veltrix Optimizer",
         "width": 1180,
         "height": 760,
         "resizable": true,

@@ -303,7 +303,7 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
             if !admin.trim().eq_ignore_ascii_case("true") {
                 ActionOutcome {
                     ok: false,
-                    message: "Administrator rights required to rescan hardware. Restart HEXLOOP as administrator, or rescan from Device Manager.".into(),
+                    message: "Administrator rights required to rescan hardware. Restart Veltrix as administrator, or rescan from Device Manager.".into(),
                 }
             } else {
                 let script = "$r = pnputil /scan-devices 2>&1; if($LASTEXITCODE -ne 0){ throw ('Hardware rescan failed (exit ' + $LASTEXITCODE + '): ' + ($r -join ' ')) }; 'Hardware rescan completed.'";
@@ -384,7 +384,7 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
         ),
         "create_restore_point" => outcome(
             ps(
-                "Checkpoint-Computer -Description 'HEXLOOP Optimizer Restore Point' -RestorePointType 'MODIFY_SETTINGS'; if($LASTEXITCODE -ne 0){throw ('Restore point creation failed with code ' + $LASTEXITCODE)}",
+                "Checkpoint-Computer -Description 'Veltrix Optimizer Restore Point' -RestorePointType 'MODIFY_SETTINGS'; if($LASTEXITCODE -ne 0){throw ('Restore point creation failed with code ' + $LASTEXITCODE)}",
             ),
             "System restore point created.",
         ),
@@ -423,7 +423,7 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
                 return ActionOutcome { ok: false, message: "Unsupported emulator".into() };
             }
             let dir = std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default())
-                .join("HexloopOptimizer");
+                .join("VeltrixOptimizer");
             if let Err(error) = std::fs::create_dir_all(&dir) {
                 return ActionOutcome { ok: false, message: error.to_string() };
             }
@@ -474,7 +474,7 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
                 return ActionOutcome { ok: false, message: "Unsupported emulator".into() };
             }
             let dir = std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default())
-                .join("HexloopOptimizer");
+                .join("VeltrixOptimizer");
             if let Err(error) = std::fs::create_dir_all(&dir) {
                 return ActionOutcome { ok: false, message: error.to_string() };
             }
@@ -493,7 +493,7 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
         ),
         "open_config_folder" => outcome(
             Command::new("explorer.exe")
-                .arg(std::env::var("LOCALAPPDATA").unwrap_or_default() + "\\HexloopOptimizer")
+                .arg(std::env::var("LOCALAPPDATA").unwrap_or_default() + "\\VeltrixOptimizer")
                 .spawn()
                 .map(|_| String::new())
                 .map_err(|e| e.to_string()),
@@ -505,7 +505,7 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
                 _ => "light",
             };
             let script = format!(
-                r#"$theme='{theme}'; $dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; Add-Type -AssemblyName System.Drawing; $bmp=New-Object System.Drawing.Bitmap(1920,1080); $g=[System.Drawing.Graphics]::FromImage($bmp); if($theme -eq 'dark'){{$g.Clear([System.Drawing.Color]::FromArgb(255,17,22,29))}}else{{$g.Clear([System.Drawing.Color]::FromArgb(255,223,227,234))}}; $font=New-Object System.Drawing.Font('Segoe UI',72,[System.Drawing.FontStyle]::Bold); $brush=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255,244,81,30)); $g.DrawString('HEXLOOP',$font,$brush,100,400); $font2=New-Object System.Drawing.Font('Segoe UI',36); $brush2=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255,166,235,60)); $g.DrawString('OPTIMIZER',$font2,$brush2,100,500); $bmp.Save((Join-Path $dir "wallpaper-$theme.png"),[System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose(); Write-Host 'Wallpaper generated'"#,
+                r#"$theme='{theme}'; $dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; Add-Type -AssemblyName System.Drawing; $bmp=New-Object System.Drawing.Bitmap(1920,1080); $g=[System.Drawing.Graphics]::FromImage($bmp); if($theme -eq 'dark'){{$g.Clear([System.Drawing.Color]::FromArgb(255,17,22,29))}}else{{$g.Clear([System.Drawing.Color]::FromArgb(255,223,227,234))}}; $font=New-Object System.Drawing.Font('Segoe UI',72,[System.Drawing.FontStyle]::Bold); $brush=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255,244,81,30)); $g.DrawString('VELTRIX',$font,$brush,100,400); $font2=New-Object System.Drawing.Font('Segoe UI',36); $brush2=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255,166,235,60)); $g.DrawString('OPTIMIZER',$font2,$brush2,100,500); $bmp.Save((Join-Path $dir "wallpaper-$theme.png"),[System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose(); Write-Host 'Wallpaper generated'"#,
                 theme = theme
             );
             outcome(ps(&script), "Wallpaper generated.")
@@ -516,7 +516,7 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
                 _ => "light",
             };
             let script = format!(
-                r#"$theme='{theme}'; $dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; $file=Join-Path $dir "wallpaper-$theme.png"; if(!(Test-Path -LiteralPath $file)){{throw 'Wallpaper not found - generate first'}}; Add-Type -AssemblyName System.Runtime.InteropServices; $sig='[DllImport("user32.dll")] public static extern int SystemParametersInfo(uint uiAction, uint uiParam, string pvParam, uint fWinIni);'; Add-Type -MemberDefinition $sig -Name 'Win32' -Namespace 'User32'; [User32.Win32]::SystemParametersInfo(0x0014,0,$file,0x01|0x02) | Out-Null; Write-Host 'Wallpaper set'"#,
+                r#"$theme='{theme}'; $dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; $file=Join-Path $dir "wallpaper-$theme.png"; if(!(Test-Path -LiteralPath $file)){{throw 'Wallpaper not found - generate first'}}; Add-Type -AssemblyName System.Runtime.InteropServices; $sig='[DllImport("user32.dll")] public static extern int SystemParametersInfo(uint uiAction, uint uiParam, string pvParam, uint fWinIni);'; Add-Type -MemberDefinition $sig -Name 'Win32' -Namespace 'User32'; [User32.Win32]::SystemParametersInfo(0x0014,0,$file,0x01|0x02) | Out-Null; Write-Host 'Wallpaper set'"#,
                 theme = theme
             );
             outcome(ps(&script), "Wallpaper set as desktop background.")
@@ -547,7 +547,7 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
                 return ActionOutcome { ok: false, message: "Unsupported registry profile".into() };
             }
             let script = format!(
-                r#"$id='{id}'; $dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $backup=@(); switch($id) {{ 'gameMode' {{ $key='HKCU:\Software\Microsoft\GameBar'; $name='AutoGameModeEnabled'; $value=1 }}; 'gameDVR' {{ $key='HKCU:\Software\Microsoft\GameBar'; $name='AutoGameModeEnabled'; $value=0 }}; 'networkThrottling' {{ $key='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; $name='NetworkThrottlingIndex'; $value=0xffffffff }}; 'gpuScheduling' {{ $key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $name='HAGS'; $value=1 }}; 'mouseAccel' {{ $key='HKCU:\Control Panel\Mouse'; $name='MouseEnhance'; $value=0 }}; 'touchKeyboard' {{ $key='HKCU:\Software\Microsoft\TabletTip\1.7'; $name='EnableDesktopModeAutoInvoke'; $value=0 }}; 'tabletMode' {{ $key='HKCU:\Software\Microsoft\Windows\CurrentVersion\ImmersiveShell'; $name='TabletMode'; $value=0 }}; 'ultimatePerformance' {{ powercfg /duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 | Out-Null; $new=(powercfg /list | Select-String 'e9a42b02-d5df-448d-aa00-03f14749eb61' -Context 0,1).Context.PostContext[0].Trim(); powercfg /changename $new 'HEXLOOP Maximum Performance' 'Duplicated from Ultimate Performance'; powercfg /setactive $new; break }}; 'hibernate' {{ $key='HKLM:\SYSTEM\CurrentControlSet\Control\Power'; $name='HibernateEnabled'; $value=0 }}; 'fastStartup' {{ $key='HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power'; $name='HiberbootEnabled'; $value=0 }}; 'usbSelectiveSuspend' {{ $key='HKLM:\SYSTEM\CurrentControlSet\Services\USB'; $name='SelectiveSuspend'; $value=0 }} }}; if($key -and $name) {{ $old=Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue; $prop=$old.PSObject.Properties[$name]; $backup+=@{{key=$key;name=$name;exists=($null -ne $prop);value=if($prop){{$prop.Value}}else{{0}}}}; New-Item -Path $key -Force | Out-Null; New-ItemProperty -LiteralPath $key -Name $name -Value $value -PropertyType DWord -Force | Out-Null }}; $backup|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $dir "registry-$id.json") -Encoding UTF8"#,
+                r#"$id='{id}'; $dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $backup=@(); switch($id) {{ 'gameMode' {{ $key='HKCU:\Software\Microsoft\GameBar'; $name='AutoGameModeEnabled'; $value=1 }}; 'gameDVR' {{ $key='HKCU:\Software\Microsoft\GameBar'; $name='AutoGameModeEnabled'; $value=0 }}; 'networkThrottling' {{ $key='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; $name='NetworkThrottlingIndex'; $value=0xffffffff }}; 'gpuScheduling' {{ $key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $name='HAGS'; $value=1 }}; 'mouseAccel' {{ $key='HKCU:\Control Panel\Mouse'; $name='MouseEnhance'; $value=0 }}; 'touchKeyboard' {{ $key='HKCU:\Software\Microsoft\TabletTip\1.7'; $name='EnableDesktopModeAutoInvoke'; $value=0 }}; 'tabletMode' {{ $key='HKCU:\Software\Microsoft\Windows\CurrentVersion\ImmersiveShell'; $name='TabletMode'; $value=0 }}; 'ultimatePerformance' {{ powercfg /duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 | Out-Null; $new=(powercfg /list | Select-String 'e9a42b02-d5df-448d-aa00-03f14749eb61' -Context 0,1).Context.PostContext[0].Trim(); powercfg /changename $new 'Veltrix Maximum Performance' 'Duplicated from Ultimate Performance'; powercfg /setactive $new; break }}; 'hibernate' {{ $key='HKLM:\SYSTEM\CurrentControlSet\Control\Power'; $name='HibernateEnabled'; $value=0 }}; 'fastStartup' {{ $key='HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power'; $name='HiberbootEnabled'; $value=0 }}; 'usbSelectiveSuspend' {{ $key='HKLM:\SYSTEM\CurrentControlSet\Services\USB'; $name='SelectiveSuspend'; $value=0 }} }}; if($key -and $name) {{ $old=Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue; $prop=$old.PSObject.Properties[$name]; $backup+=@{{key=$key;name=$name;exists=($null -ne $prop);value=if($prop){{$prop.Value}}else{{0}}}}; New-Item -Path $key -Force | Out-Null; New-ItemProperty -LiteralPath $key -Name $name -Value $value -PropertyType DWord -Force | Out-Null }}; $backup|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $dir "registry-$id.json") -Encoding UTF8"#,
                 id = id
             );
             outcome(ps(&script), "Registry profile applied; previous values saved.")
@@ -558,35 +558,35 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
                 return ActionOutcome { ok: false, message: "Unsupported registry profile".into() };
             }
             let script = format!(
-                r#"$id='{id}'; $dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; $file=Join-Path $dir "registry-$id.json"; if(!(Test-Path -LiteralPath $file)){{throw 'No registry profile backup found'}}; $b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; foreach($item in $b){{if($item.exists){{New-ItemProperty -LiteralPath $item.key -Name $item.name -Value ([int]$item.value) -PropertyType DWord -Force|Out-Null}}else{{Remove-ItemProperty -LiteralPath $item.key -Name $item.name -ErrorAction SilentlyContinue}}}}; Remove-Item -LiteralPath $file"#,
+                r#"$id='{id}'; $dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; $file=Join-Path $dir "registry-$id.json"; if(!(Test-Path -LiteralPath $file)){{throw 'No registry profile backup found'}}; $b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; foreach($item in $b){{if($item.exists){{New-ItemProperty -LiteralPath $item.key -Name $item.name -Value ([int]$item.value) -PropertyType DWord -Force|Out-Null}}else{{Remove-ItemProperty -LiteralPath $item.key -Name $item.name -ErrorAction SilentlyContinue}}}}; Remove-Item -LiteralPath $file"#,
                 id = id
             );
             outcome(ps(&script), "Registry profile restored.")
         }
         "activate_performance_plan" => {
-            let script = r#"$dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; New-Item -ItemType Directory -Path $dir -Force|Out-Null; $cur=(powercfg /getactivescheme) -replace '.*([0-9a-fA-F-]{36}).*','$1'; $save=Join-Path $dir 'power-plan-previous.txt'; if(!(Test-Path -LiteralPath $save)){Set-Content -LiteralPath $save -Value $cur -Encoding UTF8}; $base='e9a42b02-d5df-448d-aa00-03f14749eb61'; $scheme=(powercfg /list | Select-String $base | Select-Object -First 1); if(!$scheme){powercfg /duplicatescheme $base | Out-Null; $scheme=(powercfg /list | Select-String $base | Select-Object -First 1)}; if(!$scheme){throw 'Could not create the Ultimate Performance power plan'}; $guid=(($scheme.Line -split '\s+') | Where-Object {$_ -match '^[0-9a-fA-F-]{36}$'} | Select-Object -First 1); powercfg /setactive $guid; if($LASTEXITCODE -ne 0){throw ('powercfg setactive exited ' + $LASTEXITCODE)}; New-ItemProperty -Path 'HKCU:\Software\HexloopOptimizer' -Name 'PerformancePlan' -Value $guid -PropertyType String -Force|Out-Null; Write-Host ('Performance plan active: ' + $guid)"#;
+            let script = r#"$dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; New-Item -ItemType Directory -Path $dir -Force|Out-Null; $cur=(powercfg /getactivescheme) -replace '.*([0-9a-fA-F-]{36}).*','$1'; $save=Join-Path $dir 'power-plan-previous.txt'; if(!(Test-Path -LiteralPath $save)){Set-Content -LiteralPath $save -Value $cur -Encoding UTF8}; $base='e9a42b02-d5df-448d-aa00-03f14749eb61'; $scheme=(powercfg /list | Select-String $base | Select-Object -First 1); if(!$scheme){powercfg /duplicatescheme $base | Out-Null; $scheme=(powercfg /list | Select-String $base | Select-Object -First 1)}; if(!$scheme){throw 'Could not create the Ultimate Performance power plan'}; $guid=(($scheme.Line -split '\s+') | Where-Object {$_ -match '^[0-9a-fA-F-]{36}$'} | Select-Object -First 1); powercfg /setactive $guid; if($LASTEXITCODE -ne 0){throw ('powercfg setactive exited ' + $LASTEXITCODE)}; New-ItemProperty -Path 'HKCU:\Software\VeltrixOptimizer' -Name 'PerformancePlan' -Value $guid -PropertyType String -Force|Out-Null; Write-Host ('Performance plan active: ' + $guid)"#;
             outcome(ps(script), "Maximum performance power plan activated; previous plan saved for restore.")
         }
         "restore_power_plan" => {
-            let script = r#"$dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; $save=Join-Path $dir 'power-plan-previous.txt'; if(!(Test-Path -LiteralPath $save)){throw 'No previous power plan saved'}; $guid=(Get-Content -LiteralPath $save -Raw).Trim(); if($guid -notmatch '^[0-9a-fA-F-]{36}$'){throw 'Saved power plan id is invalid'}; powercfg /setactive $guid; if($LASTEXITCODE -ne 0){throw ('powercfg setactive exited ' + $LASTEXITCODE)}; Remove-Item -LiteralPath $save"#;
+            let script = r#"$dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; $save=Join-Path $dir 'power-plan-previous.txt'; if(!(Test-Path -LiteralPath $save)){throw 'No previous power plan saved'}; $guid=(Get-Content -LiteralPath $save -Raw).Trim(); if($guid -notmatch '^[0-9a-fA-F-]{36}$'){throw 'Saved power plan id is invalid'}; powercfg /setactive $guid; if($LASTEXITCODE -ne 0){throw ('powercfg setactive exited ' + $LASTEXITCODE)}; Remove-Item -LiteralPath $save"#;
             outcome(ps(script), "Previous power plan restored.")
         }
         "apply_gaming_tweaks" => {
-            let script = r#"$dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; New-Item -ItemType Directory -Path $dir -Force|Out-Null; $file=Join-Path $dir 'gaming-tweaks.json'; $settings=@(@{key='HKCU:\Software\Microsoft\GameBar';name='AutoGameModeEnabled';value=1},@{key='HKCU:\Software\Microsoft\GameBar';name='AllowAutoGameMode';value=1},@{key='HKCU:\System\GameConfigStore';name='GameDVR_Enabled';value=0},@{key='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile';name='NetworkThrottlingIndex';value=0xffffffff}); $admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator); if(-not $admin){$settings=@($settings|Where-Object {$_.key -notlike 'HKLM*'})}; if(!(Test-Path -LiteralPath $file)){$backup=@(); foreach($s in $settings){$old=Get-ItemProperty -LiteralPath $s.key -ErrorAction SilentlyContinue; $prop=if($old){$old.PSObject.Properties[$s.name]}; $backup+=@{key=$s.key;name=$s.name;exists=($null -ne $prop);value=if($prop){$prop.Value}else{0}}}; $backup|ConvertTo-Json -Compress|Set-Content -LiteralPath $file -Encoding UTF8}; foreach($s in $settings){New-Item -Path $s.key -Force|Out-Null; New-ItemProperty -LiteralPath $s.key -Name $s.name -Value $s.value -PropertyType DWord -Force|Out-Null}; 'Gaming tweaks applied'"#;
+            let script = r#"$dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; New-Item -ItemType Directory -Path $dir -Force|Out-Null; $file=Join-Path $dir 'gaming-tweaks.json'; $settings=@(@{key='HKCU:\Software\Microsoft\GameBar';name='AutoGameModeEnabled';value=1},@{key='HKCU:\Software\Microsoft\GameBar';name='AllowAutoGameMode';value=1},@{key='HKCU:\System\GameConfigStore';name='GameDVR_Enabled';value=0},@{key='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile';name='NetworkThrottlingIndex';value=0xffffffff}); $admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator); if(-not $admin){$settings=@($settings|Where-Object {$_.key -notlike 'HKLM*'})}; if(!(Test-Path -LiteralPath $file)){$backup=@(); foreach($s in $settings){$old=Get-ItemProperty -LiteralPath $s.key -ErrorAction SilentlyContinue; $prop=if($old){$old.PSObject.Properties[$s.name]}; $backup+=@{key=$s.key;name=$s.name;exists=($null -ne $prop);value=if($prop){$prop.Value}else{0}}}; $backup|ConvertTo-Json -Compress|Set-Content -LiteralPath $file -Encoding UTF8}; foreach($s in $settings){New-Item -Path $s.key -Force|Out-Null; New-ItemProperty -LiteralPath $s.key -Name $s.name -Value $s.value -PropertyType DWord -Force|Out-Null}; 'Gaming tweaks applied'"#;
             outcome(ps(script), "Gaming tweaks applied; previous values saved.")
         }
         "undo_gaming_tweaks" => {
-            let script = r#"$file=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer\gaming-tweaks.json'; if(!(Test-Path -LiteralPath $file)){throw 'No gaming tweak backup found'}; $b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; foreach($item in $b){if($item.exists){New-ItemProperty -LiteralPath $item.key -Name $item.name -Value ([int]$item.value) -PropertyType DWord -Force|Out-Null}else{Remove-ItemProperty -LiteralPath $item.key -Name $item.name -ErrorAction SilentlyContinue}}; Remove-Item -LiteralPath $file; 'Gaming tweaks restored'"#;
+            let script = r#"$file=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer\gaming-tweaks.json'; if(!(Test-Path -LiteralPath $file)){throw 'No gaming tweak backup found'}; $b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; foreach($item in $b){if($item.exists){New-ItemProperty -LiteralPath $item.key -Name $item.name -Value ([int]$item.value) -PropertyType DWord -Force|Out-Null}else{Remove-ItemProperty -LiteralPath $item.key -Name $item.name -ErrorAction SilentlyContinue}}; Remove-Item -LiteralPath $file; 'Gaming tweaks restored'"#;
             outcome(ps(script), "Previous gaming settings restored.")
         }
         "toggle_mouse_acceleration" => {
             let enabled = arg_bool(&args, "enabled");
-            let script = r#"$dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; New-Item -ItemType Directory -Path $dir -Force|Out-Null; $file=Join-Path $dir 'mouse-accel.json'; $key='HKCU:\Control Panel\Mouse'; if(!(Test-Path -LiteralPath $file)){@(@{name='MouseSpeed';value=(Get-ItemProperty -LiteralPath $key -Name MouseSpeed -ErrorAction SilentlyContinue).MouseSpeed},@{name='MouseThreshold1';value=(Get-ItemProperty -LiteralPath $key -Name MouseThreshold1 -ErrorAction SilentlyContinue).MouseThreshold1},@{name='MouseThreshold2';value=(Get-ItemProperty -LiteralPath $key -Name MouseThreshold2 -ErrorAction SilentlyContinue).MouseThreshold2})|ConvertTo-Json -Compress|Set-Content -LiteralPath $file -Encoding UTF8}; $v=if($args){{'0'}}else{{'1'}}; foreach($n in @('MouseSpeed','MouseThreshold1','MouseThreshold2')){New-ItemProperty -LiteralPath $key -Name $n -Value $v -PropertyType String -Force|Out-Null}"#;
+            let script = r#"$dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; New-Item -ItemType Directory -Path $dir -Force|Out-Null; $file=Join-Path $dir 'mouse-accel.json'; $key='HKCU:\Control Panel\Mouse'; if(!(Test-Path -LiteralPath $file)){@(@{name='MouseSpeed';value=(Get-ItemProperty -LiteralPath $key -Name MouseSpeed -ErrorAction SilentlyContinue).MouseSpeed},@{name='MouseThreshold1';value=(Get-ItemProperty -LiteralPath $key -Name MouseThreshold1 -ErrorAction SilentlyContinue).MouseThreshold1},@{name='MouseThreshold2';value=(Get-ItemProperty -LiteralPath $key -Name MouseThreshold2 -ErrorAction SilentlyContinue).MouseThreshold2})|ConvertTo-Json -Compress|Set-Content -LiteralPath $file -Encoding UTF8}; $v=if($args){{'0'}}else{{'1'}}; foreach($n in @('MouseSpeed','MouseThreshold1','MouseThreshold2')){New-ItemProperty -LiteralPath $key -Name $n -Value $v -PropertyType String -Force|Out-Null}"#;
             let script = script.replace("$v=if($args)", &format!("$v=if({})", if enabled { "$false" } else { "$true" }));
             outcome(ps(&script), if enabled { "Mouse acceleration disabled; previous values saved." } else { "Mouse acceleration enabled; previous values saved." })
         }
         "undo_mouse_acceleration" => {
-            let script = r#"$file=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer\mouse-accel.json'; if(!(Test-Path -LiteralPath $file)){throw 'No mouse acceleration backup found'}; $b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; $key='HKCU:\Control Panel\Mouse'; foreach($item in $b){if($item.value -ne $null){New-ItemProperty -LiteralPath $key -Name $item.name -Value ([string]$item.value) -PropertyType String -Force|Out-Null}}; Remove-Item -LiteralPath $file; 'Mouse settings restored'"#;
+            let script = r#"$file=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer\mouse-accel.json'; if(!(Test-Path -LiteralPath $file)){throw 'No mouse acceleration backup found'}; $b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; $key='HKCU:\Control Panel\Mouse'; foreach($item in $b){if($item.value -ne $null){New-ItemProperty -LiteralPath $key -Name $item.name -Value ([string]$item.value) -PropertyType String -Force|Out-Null}}; Remove-Item -LiteralPath $file; 'Mouse settings restored'"#;
             outcome(ps(script), "Previous mouse settings restored.")
         }
         "disable_hyperv" => {
@@ -601,7 +601,7 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
         }
         "toggle_sounds" | "toggle_reduce_motion" | "replay_tour" | "show_welcome" => {
             let dir = std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default())
-                .join("HexloopOptimizer");
+                .join("VeltrixOptimizer");
             let file = dir.join("ui-prefs.json");
             let mut prefs: Value = std::fs::read_to_string(&file)
                 .ok()
@@ -615,7 +615,7 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
             };
             let _ = std::fs::create_dir_all(&dir);
             match std::fs::write(&file, prefs.to_string()) {
-                Ok(_) => ActionOutcome { ok: true, message: if flag { "Preference updated in HEXLOOP settings.".into() } else { "Preference updated in HEXLOOP settings.".into() } },
+                Ok(_) => ActionOutcome { ok: true, message: if flag { "Preference updated in Veltrix settings.".into() } else { "Preference updated in Veltrix settings.".into() } },
                 Err(error) => ActionOutcome { ok: false, message: error.to_string() },
             }
         }
@@ -732,11 +732,11 @@ fn set_tweak(args: ToggleArgs) -> ActionOutcome {
     if key.starts_with("HKLM") && !is_admin_session() {
         return ActionOutcome {
             ok: false,
-            message: "Administrator rights required for this system tweak. Restart HEXLOOP as administrator.".into(),
+            message: "Administrator rights required for this system tweak. Restart Veltrix as administrator.".into(),
         };
     }
     let script = format!(
-        r#"$key='{key}'; $name='{name}'; $dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $file=Join-Path $dir 'last-tweak.json'; $old=Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue; $property=if($old){{$old.PSObject.Properties[$name]}}; @{{key=$key;name=$name;exists=($null -ne $property);value=if($property){{$property.Value}}else{{0}}}}|ConvertTo-Json -Compress|Set-Content -LiteralPath $file -Encoding UTF8; if(-not (Test-Path -LiteralPath $key)){{ try{{ New-Item -Path $key -Force -ErrorAction Stop | Out-Null }}catch{{ throw ('Windows blocked creating the registry key for this setting. Run HEXLOOP as administrator. ' + $_.Exception.Message) }} }}; try{{ New-ItemProperty -LiteralPath $key -Name $name -Value {value} -PropertyType DWord -Force -ErrorAction Stop | Out-Null }}catch{{ throw ('Windows blocked this setting change (access denied). Run HEXLOOP as administrator. ' + $_.Exception.Message) }}"#
+        r#"$key='{key}'; $name='{name}'; $dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $file=Join-Path $dir 'last-tweak.json'; $old=Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue; $property=if($old){{$old.PSObject.Properties[$name]}}; @{{key=$key;name=$name;exists=($null -ne $property);value=if($property){{$property.Value}}else{{0}}}}|ConvertTo-Json -Compress|Set-Content -LiteralPath $file -Encoding UTF8; if(-not (Test-Path -LiteralPath $key)){{ try{{ New-Item -Path $key -Force -ErrorAction Stop | Out-Null }}catch{{ throw ('Windows blocked creating the registry key for this setting. Run Veltrix as administrator. ' + $_.Exception.Message) }} }}; try{{ New-ItemProperty -LiteralPath $key -Name $name -Value {value} -PropertyType DWord -Force -ErrorAction Stop | Out-Null }}catch{{ throw ('Windows blocked this setting change (access denied). Run Veltrix as administrator. ' + $_.Exception.Message) }}"#
     );
     let script = script.replace("last-tweak.json", &format!("tweak-{}.json", args.id));
     outcome(ps(&script), "Tweak applied; previous value saved.")
@@ -746,7 +746,7 @@ fn set_tweak(args: ToggleArgs) -> ActionOutcome {
 fn undo_tweak() -> ActionOutcome {
     outcome(
         ps(
-            r#"$dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; $files=Get-ChildItem -LiteralPath $dir -Filter 'tweak-*.json' -ErrorAction SilentlyContinue|Sort-Object LastWriteTime -Descending; if(!$files){throw 'No saved tweak backup found'}; $file=$files[0].FullName; $b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; $specKey=[string]$b.key; $specName=[string]$b.name; $hklm=$specKey.StartsWith('HKLM:') -or $specKey.StartsWith('HKEY_LOCAL_MACHINE'); if($hklm -and -not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Administrator rights required to restore this tweak'}; if($b.exists){New-ItemProperty -LiteralPath $specKey -Name $specName -Value ([int]$b.value) -PropertyType DWord -Force|Out-Null}else{Remove-ItemProperty -LiteralPath $specKey -Name $specName}; Remove-Item -LiteralPath $file"#,
+            r#"$dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; $files=Get-ChildItem -LiteralPath $dir -Filter 'tweak-*.json' -ErrorAction SilentlyContinue|Sort-Object LastWriteTime -Descending; if(!$files){throw 'No saved tweak backup found'}; $file=$files[0].FullName; $b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; $specKey=[string]$b.key; $specName=[string]$b.name; $hklm=$specKey.StartsWith('HKLM:') -or $specKey.StartsWith('HKEY_LOCAL_MACHINE'); if($hklm -and -not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Administrator rights required to restore this tweak'}; if($b.exists){New-ItemProperty -LiteralPath $specKey -Name $specName -Value ([int]$b.value) -PropertyType DWord -Force|Out-Null}else{Remove-ItemProperty -LiteralPath $specKey -Name $specName}; Remove-Item -LiteralPath $file"#,
         ),
         "Previous tweak restored.",
     )
@@ -858,7 +858,7 @@ fn uninstall_app(args: NamedArgs) -> ActionOutcome {
 #[tauri::command]
 fn backup_registry() -> ActionOutcome {
     let path = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".into())
-        + r"\HexloopOptimizer\run-key-backup.reg";
+        + r"\VeltrixOptimizer\run-key-backup.reg";
     let escaped = path.replace('\'', "''");
     match ps(&format!(
         "New-Item -ItemType Directory -Path (Split-Path '{}') -Force|Out-Null; reg.exe export HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run '{}' /y; if($LASTEXITCODE -ne 0){{throw ('reg.exe exited with code ' + $LASTEXITCODE)}}",
@@ -878,7 +878,7 @@ fn backup_registry() -> ActionOutcome {
 #[tauri::command]
 fn restore_registry() -> ActionOutcome {
     let path = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".into())
-        + r"\HexloopOptimizer\run-key-backup.reg";
+        + r"\VeltrixOptimizer\run-key-backup.reg";
     let escaped = path.replace('\'', "''");
     outcome(
         ps(&format!(
@@ -937,7 +937,7 @@ fn install_package(args: NamedArgs) -> ActionOutcome {
 fn apply_gaming_tweaks() -> ActionOutcome {
     outcome(
         ps(
-            r#"$dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $backup=@(); $keys=@(@{key='HKCU:\Software\Microsoft\GameBar';name='AutoGameModeEnabled';value=1},@{key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced';name='TaskbarDa';value=0}); foreach($k in $keys){$old=Get-ItemProperty -LiteralPath $k.key -ErrorAction SilentlyContinue; $prop=$old.PSObject.Properties[$k.name]; $backup+=@{key=$k.key;name=$k.name;exists=($null -ne $prop);value=if($prop){$prop.Value}else{0}}; New-Item -Path $k.key -Force | Out-Null; New-ItemProperty -LiteralPath $k.key -Name $k.name -Value $k.value -PropertyType DWord -Force | Out-Null}; $backup|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $dir 'tweak-gaming.json') -Encoding UTF8"#,
+            r#"$dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $backup=@(); $keys=@(@{key='HKCU:\Software\Microsoft\GameBar';name='AutoGameModeEnabled';value=1},@{key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced';name='TaskbarDa';value=0}); foreach($k in $keys){$old=Get-ItemProperty -LiteralPath $k.key -ErrorAction SilentlyContinue; $prop=$old.PSObject.Properties[$k.name]; $backup+=@{key=$k.key;name=$k.name;exists=($null -ne $prop);value=if($prop){$prop.Value}else{0}}; New-Item -Path $k.key -Force | Out-Null; New-ItemProperty -LiteralPath $k.key -Name $k.name -Value $k.value -PropertyType DWord -Force | Out-Null}; $backup|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $dir 'tweak-gaming.json') -Encoding UTF8"#,
         ),
         "Gaming tweaks applied; previous values saved.",
     )
@@ -947,7 +947,7 @@ fn apply_gaming_tweaks() -> ActionOutcome {
 fn undo_gaming_tweaks() -> ActionOutcome {
     outcome(
         ps(
-            r#"$dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; $file=Join-Path $dir 'tweak-gaming.json'; if(!(Test-Path -LiteralPath $file)){throw 'No gaming tweaks backup found'}; $b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; foreach($item in $b){if($item.exists){New-ItemProperty -LiteralPath $item.key -Name $item.name -Value ([int]$item.value) -PropertyType DWord -Force|Out-Null}else{Remove-ItemProperty -LiteralPath $item.key -Name $item.name -ErrorAction SilentlyContinue}}; Remove-Item -LiteralPath $file"#,
+            r#"$dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; $file=Join-Path $dir 'tweak-gaming.json'; if(!(Test-Path -LiteralPath $file)){throw 'No gaming tweaks backup found'}; $b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; foreach($item in $b){if($item.exists){New-ItemProperty -LiteralPath $item.key -Name $item.name -Value ([int]$item.value) -PropertyType DWord -Force|Out-Null}else{Remove-ItemProperty -LiteralPath $item.key -Name $item.name -ErrorAction SilentlyContinue}}; Remove-Item -LiteralPath $file"#,
         ),
         "Gaming tweaks restored.",
     )
@@ -957,7 +957,7 @@ fn undo_gaming_tweaks() -> ActionOutcome {
 fn toggle_mouse_acceleration(args: ToggleArgs) -> ActionOutcome {
     let value = if args.enabled { 0 } else { 1 };
     let script = format!(
-        r#"$key='HKCU:\Control Panel\Mouse'; $name='MouseSpeed'; $dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $file=Join-Path $dir 'tweak-mouse.json'; $old=Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue; $prop=$old.PSObject.Properties[$name]; @{{key=$key;name=$name;exists=($null -ne $prop);value=if($prop){{$prop.Value}}else{{10}}}}|ConvertTo-Json -Compress|Set-Content -LiteralPath $file -Encoding UTF8; New-Item -Path $key -Force | Out-Null; New-ItemProperty -LiteralPath $key -Name $name -Value {} -PropertyType String -Force | Out-Null; $key2='HKCU:\Control Panel\Mouse'; $name2='MouseThreshold1'; $old2=Get-ItemProperty -LiteralPath $key2 -ErrorAction SilentlyContinue; $prop2=$old2.PSObject.Properties[$name2]; @{{key=$key2;name=$name2;exists=($null -ne $prop2);value=if($prop2){{$prop2.Value}}else{{6}}}}|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $dir 'tweak-mouse2.json') -Encoding UTF8; New-ItemProperty -LiteralPath $key2 -Name $name2 -Value 0 -PropertyType String -Force | Out-Null; $name3='MouseThreshold2'; $old3=Get-ItemProperty -LiteralPath $key2 -ErrorAction SilentlyContinue; $prop3=$old3.PSObject.Properties[$name3]; @{{key=$key2;name=$name3;exists=($null -ne $prop3);value=if($prop3){{$prop3.Value}}else{{10}}}}|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $dir 'tweak-mouse3.json') -Encoding UTF8; New-ItemProperty -LiteralPath $key2 -Name $name3 -Value 0 -PropertyType String -Force | Out-Null; $name4='MouseEnhance'; $old4=Get-ItemProperty -LiteralPath $key2 -ErrorAction SilentlyContinue; $prop4=$old4.PSObject.Properties[$name4]; @{{key=$key2;name=$name4;exists=($null -ne $prop4);value=if($prop4){{$prop4.Value}}else{{1}}}}|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $dir 'tweak-mouse4.json') -Encoding UTF8; New-ItemProperty -LiteralPath $key2 -Name $name4 -Value {} -PropertyType String -Force | Out-Null"#,
+        r#"$key='HKCU:\Control Panel\Mouse'; $name='MouseSpeed'; $dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $file=Join-Path $dir 'tweak-mouse.json'; $old=Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue; $prop=$old.PSObject.Properties[$name]; @{{key=$key;name=$name;exists=($null -ne $prop);value=if($prop){{$prop.Value}}else{{10}}}}|ConvertTo-Json -Compress|Set-Content -LiteralPath $file -Encoding UTF8; New-Item -Path $key -Force | Out-Null; New-ItemProperty -LiteralPath $key -Name $name -Value {} -PropertyType String -Force | Out-Null; $key2='HKCU:\Control Panel\Mouse'; $name2='MouseThreshold1'; $old2=Get-ItemProperty -LiteralPath $key2 -ErrorAction SilentlyContinue; $prop2=$old2.PSObject.Properties[$name2]; @{{key=$key2;name=$name2;exists=($null -ne $prop2);value=if($prop2){{$prop2.Value}}else{{6}}}}|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $dir 'tweak-mouse2.json') -Encoding UTF8; New-ItemProperty -LiteralPath $key2 -Name $name2 -Value 0 -PropertyType String -Force | Out-Null; $name3='MouseThreshold2'; $old3=Get-ItemProperty -LiteralPath $key2 -ErrorAction SilentlyContinue; $prop3=$old3.PSObject.Properties[$name3]; @{{key=$key2;name=$name3;exists=($null -ne $prop3);value=if($prop3){{$prop3.Value}}else{{10}}}}|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $dir 'tweak-mouse3.json') -Encoding UTF8; New-ItemProperty -LiteralPath $key2 -Name $name3 -Value 0 -PropertyType String -Force | Out-Null; $name4='MouseEnhance'; $old4=Get-ItemProperty -LiteralPath $key2 -ErrorAction SilentlyContinue; $prop4=$old4.PSObject.Properties[$name4]; @{{key=$key2;name=$name4;exists=($null -ne $prop4);value=if($prop4){{$prop4.Value}}else{{1}}}}|ConvertTo-Json -Compress|Set-Content -LiteralPath (Join-Path $dir 'tweak-mouse4.json') -Encoding UTF8; New-ItemProperty -LiteralPath $key2 -Name $name4 -Value {} -PropertyType String -Force | Out-Null"#,
         value, if args.enabled { 0 } else { 1 }
     );
     outcome(ps(&script), "Mouse acceleration toggled; previous values saved.")
@@ -967,7 +967,7 @@ fn toggle_mouse_acceleration(args: ToggleArgs) -> ActionOutcome {
 fn undo_mouse_acceleration() -> ActionOutcome {
     outcome(
         ps(
-            r#"$dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; $files=@('tweak-mouse.json','tweak-mouse2.json','tweak-mouse3.json','tweak-mouse4.json'); foreach($f in $files){$file=Join-Path $dir $f; if(Test-Path -LiteralPath $file){$b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; if($b.exists){New-ItemProperty -LiteralPath $b.key -Name $b.name -Value ([int]$b.value) -PropertyType String -Force|Out-Null}else{Remove-ItemProperty -LiteralPath $b.key -Name $b.name -ErrorAction SilentlyContinue}; Remove-Item -LiteralPath $file}}"#,
+            r#"$dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; $files=@('tweak-mouse.json','tweak-mouse2.json','tweak-mouse3.json','tweak-mouse4.json'); foreach($f in $files){$file=Join-Path $dir $f; if(Test-Path -LiteralPath $file){$b=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json; if($b.exists){New-ItemProperty -LiteralPath $b.key -Name $b.name -Value ([int]$b.value) -PropertyType String -Force|Out-Null}else{Remove-ItemProperty -LiteralPath $b.key -Name $b.name -ErrorAction SilentlyContinue}; Remove-Item -LiteralPath $file}}"#,
         ),
         "Mouse acceleration restored.",
     )
@@ -977,9 +977,9 @@ fn undo_mouse_acceleration() -> ActionOutcome {
 fn activate_performance_plan() -> ActionOutcome {
     outcome(
         ps(
-            r#"$dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $current=powercfg /getactivescheme; $current|Out-File -Encoding UTF8 (Join-Path $dir 'power-previous.txt'); $isLaptop=(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue) -ne $null; if($isLaptop){powercfg /duplicatescheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c | Out-Null; $new=(powercfg /list | Select-String '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' -Context 0,1).Context.PostContext[0].Trim(); powercfg /changename $new 'HEXLOOP Maximum Performance' 'Duplicated from High Performance'}else{powercfg /duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 | Out-Null; $new=(powercfg /list | Select-String 'e9a42b02-d5df-448d-aa00-03f14749eb61' -Context 0,1).Context.PostContext[0].Trim(); powercfg /changename $new 'HEXLOOP Maximum Performance' 'Duplicated from Ultimate Performance'}; powercfg /setactive $new; 'HEXLOOP Maximum Performance'|Set-Content -LiteralPath (Join-Path $dir 'power-plan-name.txt') -Encoding UTF8"#,
+            r#"$dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $current=powercfg /getactivescheme; $current|Out-File -Encoding UTF8 (Join-Path $dir 'power-previous.txt'); $isLaptop=(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue) -ne $null; if($isLaptop){powercfg /duplicatescheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c | Out-Null; $new=(powercfg /list | Select-String '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' -Context 0,1).Context.PostContext[0].Trim(); powercfg /changename $new 'Veltrix Maximum Performance' 'Duplicated from High Performance'}else{powercfg /duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 | Out-Null; $new=(powercfg /list | Select-String 'e9a42b02-d5df-448d-aa00-03f14749eb61' -Context 0,1).Context.PostContext[0].Trim(); powercfg /changename $new 'Veltrix Maximum Performance' 'Duplicated from Ultimate Performance'}; powercfg /setactive $new; 'Veltrix Maximum Performance'|Set-Content -LiteralPath (Join-Path $dir 'power-plan-name.txt') -Encoding UTF8"#,
         ),
-        "HEXLOOP Maximum Performance plan activated.",
+        "Veltrix Maximum Performance plan activated.",
     )
 }
 
@@ -987,7 +987,7 @@ fn activate_performance_plan() -> ActionOutcome {
 fn restore_power_plan() -> ActionOutcome {
     outcome(
         ps(
-            r#"$dir=Join-Path $env:LOCALAPPDATA 'HexloopOptimizer'; $file=Join-Path $dir 'power-previous.txt'; if(!(Test-Path -LiteralPath $file)){throw 'No previous power plan saved'}; $prev=Get-Content -LiteralPath $file -Raw; powercfg /setactive $prev; Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue; Remove-Item -LiteralPath (Join-Path $dir 'power-plan-name.txt') -ErrorAction SilentlyContinue"#,
+            r#"$dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; $file=Join-Path $dir 'power-previous.txt'; if(!(Test-Path -LiteralPath $file)){throw 'No previous power plan saved'}; $prev=Get-Content -LiteralPath $file -Raw; powercfg /setactive $prev; Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue; Remove-Item -LiteralPath (Join-Path $dir 'power-plan-name.txt') -ErrorAction SilentlyContinue"#,
         ),
         "Previous power plan restored.",
     )
@@ -1015,7 +1015,7 @@ fn enable_hyperv() -> ActionOutcome {
 
 #[tauri::command]
 fn export_diagnostics() -> ActionOutcome {
-    let path = std::env::temp_dir().join("hexloop-diagnostics.txt");
+    let path = std::env::temp_dir().join("veltrix-diagnostics.txt");
     let script = format!(
         "Get-ComputerInfo | Out-File -Encoding utf8 '{}'",
         path.display().to_string().replace(char::from(39), "''")
