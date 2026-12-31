@@ -34,6 +34,8 @@ $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $out = Join-Path $dir 'cpu-temp.json'
 $mutex = New-Object System.Threading.Mutex($false, 'Global\VeltrixThermalMonitor')
 if(-not $mutex.WaitOne(0)){ exit 0 }
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if(-not $admin){ exit 0 }
 $deadline = (Get-Date).AddHours(12)
 try {
   Add-Type -Path (Join-Path $dir 'LibreHardwareMonitorLib.dll')
@@ -122,11 +124,14 @@ async fn start_thermal_monitor() -> Result<bool, String> {
         }
         let dir = ensure_thermal_files()?;
         let _ = std::fs::remove_file(dir.join("stop.flag"));
-        let monitor = dir.join("monitor.ps1").display().to_string().replace('\'', "''");
-        let launch = format!(
-            "$p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File','{monitor}'); $p.Id"
-        );
-        ps(&launch)?;
+        let monitor = dir.join("monitor.ps1");
+        let mut command = Command::new("powershell.exe");
+        #[cfg(windows)]
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        command.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File"])
+            .arg(monitor)
+            .spawn()
+            .map_err(|e| e.to_string())?;
         Ok(true)
     })
     .await
