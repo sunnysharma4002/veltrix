@@ -270,6 +270,11 @@ main { min-width: 0; max-width: 1480px; width: 100%; padding: 6px 4px 40px 0; }
 .data-row:hover { background: var(--panel-muted); }
 .row-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--orange-soft); border: 1px solid var(--orange-line); color: var(--orange); flex: none; }
 .row-icon .icon { width: 15px; height: 15px; }
+.row-icon.has-img, .app-icon-tile.has-img { background: #fff; border: 1px solid var(--line); padding: 4px; overflow: hidden; }
+.app-real-icon { width: 100%; height: 100%; object-fit: contain; display: block; }
+.icon-fallback { display: none; }
+.icon-missing .app-real-icon { display: none; }
+.icon-missing .icon-fallback { display: grid; place-items: center; width: 100%; height: 100%; }
 .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .row-main b { color: var(--ink); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-main small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

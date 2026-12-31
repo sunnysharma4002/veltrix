@@ -482,10 +482,62 @@ function settingsRows(item) {
     settingsRow('folder', 'Local data folder', item.dataPath || 'Unavailable', item.dataPath || '')
   ];
 }
+const APP_ICON_RULES = [
+  [/python/i, 'external-app-python313.png'],
+  [/cmake/i, 'uninst-cmake.png'],
+  [/openjdk|java|jdk|jre/i, 'uninst-java.png'],
+  [/cloudflare/i, 'uninst-cloudflare.png'],
+  [/github/i, 'uninst-github.png'],
+  [/\bgit\b/i, 'uninst-git.png'],
+  [/visual studio|vs_community|visual c\+\+|vc_redist|application verifier|windows app certification|windows sdk|universal crt/i, 'uninst-visualstudio.png'],
+  [/node\.?js/i, 'uninst-nodejs.png'],
+  [/nvidia/i, 'uninst-nvidia.png'],
+  [/\bamd\b|radeon|ryzen/i, 'uninst-amd.png'],
+  [/intel/i, 'uninst-intel.png'],
+  [/realtek/i, 'uninst-realtek.png'],
+  [/steam/i, 'uninst-steam.png'],
+  [/rust(up)?\b|cargo/i, 'uninst-rust.png'],
+  [/docker/i, 'uninst-docker.png'],
+  [/brave/i, 'uninst-brave.png'],
+  [/chrome/i, 'external-app-chrome.png'],
+  [/firefox/i, 'external-app-firefox.png'],
+  [/edge|webview2/i, 'windows-app-edge.png'],
+  [/discord/i, 'external-app-discord.png'],
+  [/telegram/i, 'external-app-telegram.png'],
+  [/whatsapp/i, 'external-app-whatsapp.png'],
+  [/zoom/i, 'external-app-zoom.png'],
+  [/7-?zip/i, 'external-app-7zip.png'],
+  [/winrar/i, 'external-app-winrar.png'],
+  [/vlc/i, 'external-app-vlc.png'],
+  [/powershell/i, 'external-app-powershell.png'],
+  [/\.net|dotnet/i, 'external-app-dotnet-runtime-8.png'],
+  [/directx/i, 'external-app-directx.png'],
+  [/bluestacks/i, 'uninst-bluestacks.png'],
+  [/mumu/i, 'uninst-mumu.png'],
+  [/ldplayer/i, 'uninst-ldplayer.png'],
+  [/microsoft|windows update|update for x64|onedrive|office/i, 'uninst-microsoft.png']
+];
+function appIconFor(name, publisher) {
+  const haystack = `${name || ''} ${publisher || ''}`;
+  for (const [re, file] of APP_ICON_RULES) if (re.test(haystack)) return `app-icons/${file}`;
+  return '';
+}
+function softwareIconHtml(item, fallbackIcon) {
+  const src = appIconFor(item.name, item.publisher);
+  return src
+    ? `<span class="row-icon has-img"><img class="app-real-icon" src="${esc(src)}" alt="" loading="lazy" draggable="false"><span class="icon-fallback">${svg(fallbackIcon)}</span></span>`
+    : `<span class="row-icon">${svg(fallbackIcon)}</span>`;
+}
+function tileIconHtml(name, iconFile) {
+  const fallback = esc(String(name || '?').charAt(0).toUpperCase());
+  return iconFile
+    ? `<div class="app-icon-tile has-img"><img class="app-real-icon" src="app-icons/${esc(iconFile)}" alt="" loading="lazy" draggable="false"><span class="icon-fallback">${fallback}</span></div>`
+    : `<div class="app-icon-tile">${fallback}</div>`;
+}
 function rowFor(item) {
   if (typeof item !== 'object') return `<div class="data-row"><span class="mono">${esc(item)}</span></div>`;
-  if (page === 'software') return `<div class="data-row"><span class="row-icon">${svg('box')}</span><div class="row-main"><b title="${esc(item.name)}">${esc(item.name ?? '-')}</b><small title="${esc(item.publisher)}">${esc(item.publisher || 'Unknown publisher')}</small></div><div class="row-col"><small>Version</small><b>${esc(item.version || '-')}</b></div></div>`;
-  if (page === 'uninstaller') return `<div class="data-row"><span class="row-icon">${svg('trash')}</span><div class="row-main"><b title="${esc(item.name)}">${esc(item.name ?? '-')}</b><small>${esc(item.publisher || 'Unknown publisher')} · ${esc(item.version || '-')}</small></div><button class="button danger-button" data-uninstall="${esc(item.name)}">Uninstall</button></div>`;
+  if (page === 'software') return `<div class="data-row">${softwareIconHtml(item, 'box')}<div class="row-main"><b title="${esc(item.name)}">${esc(item.name ?? '-')}</b><small title="${esc(item.publisher)}">${esc(item.publisher || 'Unknown publisher')}</small></div><div class="row-col"><small>Version</small><b>${esc(item.version || '-')}</b></div></div>`;
+  if (page === 'uninstaller') return `<div class="data-row">${softwareIconHtml(item, 'trash')}<div class="row-main"><b title="${esc(item.name)}">${esc(item.name ?? '-')}</b><small>${esc(item.publisher || 'Unknown publisher')} · ${esc(item.version || '-')}</small></div><button class="button danger-button" data-uninstall="${esc(item.name)}">Uninstall</button></div>`;
   if (page === 'emulators') return `<article class="emulator-card">${iconChip('game')}<div class="emulator-copy"><h3>${esc(item.name || 'Android emulator')}</h3><span class="status-chip">Installed</span></div><p>Supported Android emulator detected on this PC.</p><div class="info-boxes"><div class="info-box"><small>Version</small><b>${esc(item.version || 'Not reported')}</b></div><div class="info-box"><small>Install location</small><b title="${esc(item.location || '')}">${esc(item.location || 'Not reported')}</b></div><div class="info-box"><small>Control</small><b>Stop processes</b></div></div><div class="emulator-actions"><button class="button primary" data-stop-emulator="${esc(item.name)}">Stop processes</button></div></article>`;
   if (page === 'networking') return `<div class="data-row adapter-row"><span class="row-icon">${svg('network')}</span><div class="row-main"><b>${esc(item.Name || 'Unknown adapter')}</b><small>${esc(item.MacAddress || 'Network adapter')}</small></div><span class="status-chip ${item.Status === 'Up' ? '' : 'is-muted'}">${esc(item.Status || 'Unknown')}</span><div class="row-col"><small>Link speed</small><b>${esc(item.LinkSpeed || '-')}</b></div><div class="row-col"><small>IPv4</small><b title="${esc(item.IPv4)}">${esc(item.IPv4 || '-')}</b></div><div class="row-col"><small>Gateway</small><b>${esc(item.Gateway || '-')}</b></div><div class="row-col"><small>DNS servers</small><b title="${esc(item.DNS)}">${esc(item.DNS || '-')}</b></div></div>`;
   if (page === 'startup') return `<div class="data-row startup-row"><span class="row-icon">${svg('rocket')}</span><div class="row-main"><b>${esc(item.name)}</b><small title="${esc(item.command)}">${esc(item.command)}</small></div><span class="source-badge">${esc(item.source || 'Registry')}</span><span class="status-chip ${item.enabled ? '' : 'is-muted'}">${item.enabled ? 'Enabled' : 'Disabled'}</span>${item.scope === 'All Users' && adminSession === false ? `<span class="status-chip is-warn" title="Restart Veltrix as administrator to change machine startup entries">Admin required</span>` : `<button aria-pressed="${Boolean(item.enabled)}" class="toggle ${item.enabled ? 'on' : ''}" data-startup="${esc(item.id)}" data-enabled="${item.enabled ? '0' : '1'}" aria-label="Toggle ${esc(item.name)}"></button>`}</div>`;
@@ -659,34 +711,34 @@ function softwarePage() {
   
   const externalCategories = [
     { name: 'Communication', icon: 'folder', apps: [
-      { name: 'Discord', desc: 'Voice, video, and text chat for communities.', winget: 'Discord.Discord' },
-      { name: 'Telegram', desc: 'Fast, secure messaging across devices.', winget: 'Telegram.TelegramDesktop' },
+      { name: 'Discord', icons: 'external-app-discord.png', desc: 'Voice, video, and text chat for communities.', winget: 'Discord.Discord' },
+      { name: 'Telegram', icons: 'external-app-telegram.png', desc: 'Fast, secure messaging across devices.', winget: 'Telegram.TelegramDesktop' },
       { name: 'Slack', desc: 'Team communication and collaboration.', winget: 'SlackTechnologies.Slack' }
     ]},
     { name: 'Browsers', icon: 'box', apps: [
-      { name: 'Firefox', desc: 'Privacy-focused open source browser.', winget: 'Mozilla.Firefox' },
-      { name: 'Chrome', desc: 'Google\'s fast, secure browser.', winget: 'Google.Chrome' },
-      { name: 'Edge', desc: 'Microsoft\'s Chromium-based browser.', winget: 'Microsoft.Edge' }
+      { name: 'Firefox', icons: 'external-app-firefox.png', desc: 'Privacy-focused open source browser.', winget: 'Mozilla.Firefox' },
+      { name: 'Chrome', icons: 'external-app-chrome.png', desc: 'Google\'s fast, secure browser.', winget: 'Google.Chrome' },
+      { name: 'Edge', icons: 'windows-app-edge.png', desc: 'Microsoft\'s Chromium-based browser.', winget: 'Microsoft.Edge' }
     ]},
     { name: 'Dependencies & Drivers', icon: 'cpu', apps: [
-      { name: '7-Zip', desc: 'High compression file archiver.', winget: '7zip.7zip' },
-      { name: 'VC++ Runtimes', desc: 'Microsoft Visual C++ Redistributables.', winget: 'Microsoft.VCRedist.2015+.x64' },
-      { name: '.NET Runtime', desc: 'Microsoft .NET Desktop Runtime.', winget: 'Microsoft.DotNet.DesktopRuntime.8' }
+      { name: '7-Zip', icons: 'external-app-7zip.png', desc: 'High compression file archiver.', winget: '7zip.7zip' },
+      { name: 'VC++ Runtimes', icons: 'external-app-vcredist-2015-2022-x64.png', desc: 'Microsoft Visual C++ Redistributables.', winget: 'Microsoft.VCRedist.2015+.x64' },
+      { name: '.NET Runtime', icons: 'external-app-dotnet-runtime-8.png', desc: 'Microsoft .NET Desktop Runtime.', winget: 'Microsoft.DotNet.DesktopRuntime.8' }
     ]},
     { name: 'Gaming', icon: 'game', apps: [
-      { name: 'Steam', desc: 'Valve\'s digital distribution platform.', winget: 'Valve.Steam' },
-      { name: 'Epic Games', desc: 'Epic Games launcher and store.', winget: 'EpicGames.EpicGamesLauncher' },
-      { name: 'Battle.net', desc: 'Blizzard\'s gaming platform.', winget: 'BlizzardEntertainment.BattleNet' }
+      { name: 'Steam', icons: 'external-app-steam.png', desc: 'Valve\'s digital distribution platform.', winget: 'Valve.Steam' },
+      { name: 'Epic Games', icons: 'external-app-epic-games.png', desc: 'Epic Games launcher and store.', winget: 'EpicGames.EpicGamesLauncher' },
+      { name: 'Battle.net', icons: 'external-app-battle-net.png', desc: 'Blizzard\'s gaming platform.', winget: 'BlizzardEntertainment.BattleNet' }
     ]},
     { name: 'Development', icon: 'gear', apps: [
-      { name: 'VS Code', desc: 'Lightweight code editor.', winget: 'Microsoft.VisualStudioCode' },
-      { name: 'Git', desc: 'Distributed version control system.', winget: 'Git.Git' },
-      { name: 'Docker', desc: 'Container platform for developers.', winget: 'Docker.DockerDesktop' }
+      { name: 'VS Code', icons: 'external-app-vscode.png', desc: 'Lightweight code editor.', winget: 'Microsoft.VisualStudioCode' },
+      { name: 'Git', icons: 'external-app-git.png', desc: 'Distributed version control system.', winget: 'Git.Git' },
+      { name: 'Docker', icons: 'uninst-docker.png', desc: 'Container platform for developers.', winget: 'Docker.DockerDesktop' }
     ]},
     { name: 'Media & Creative', icon: 'display', apps: [
-      { name: 'VLC', desc: 'Versatile media player.', winget: 'VideoLAN.VLC' },
-      { name: 'OBS Studio', desc: 'Free streaming and recording software.', winget: 'OBSProject.OBSStudio' },
-      { name: 'GIMP', desc: 'Free image editor.', winget: 'GIMP.GIMP' }
+      { name: 'VLC', icons: 'external-app-vlc.png', desc: 'Versatile media player.', winget: 'VideoLAN.VLC' },
+      { name: 'OBS Studio', icons: 'external-app-obs-studio.png', desc: 'Free streaming and recording software.', winget: 'OBSProject.OBSStudio' },
+      { name: 'GIMP', icons: 'external-app-gimp.png', desc: 'Free image editor.', winget: 'GIMP.GIMP' }
     ]}
   ];
   
@@ -695,7 +747,7 @@ function softwarePage() {
     const catHtml = externalCategories.map(cat => {
       const appHtml = cat.apps.map(app => {
         const wingetName = app.winget.split('.')[0].toLowerCase();
-        return `<article class="software-card"><div class="app-icon-tile">${app.name.charAt(0)}</div><div class="app-copy"><h4>${esc(app.name)}</h4><small>${esc(app.desc)}</small></div><button class="button primary" data-action="install_package" data-action-args='{"name":"${wingetName}"}'>Install</button></article>`;
+        return `<article class="software-card">${tileIconHtml(app.name, app.icons)}<div class="app-copy"><h4>${esc(app.name)}</h4><small>${esc(app.desc)}</small></div><button class="button primary" data-action="install_package" data-action-args='{"name":"${wingetName}"}'>Install</button></article>`;
       }).join('');
       return `<section class="category-panel"><div class="category-heading">${iconChip(cat.icon)}<div class="category-title"><b>${esc(cat.name)}</b></div></div><div class="software-grid">${appHtml}</div></section>`;
     }).join('');
@@ -703,10 +755,10 @@ function softwarePage() {
   }
   
   const runtimeApps = [
-    { name: 'Visual C++ Redistributable 2015-2022', desc: 'Required by most Windows games and apps.', winget: 'Microsoft.VCRedist.2015+.x64', icon: 'cpu' },
-    { name: '.NET Desktop Runtime 8.0', desc: 'Run .NET desktop applications.', winget: 'Microsoft.DotNet.DesktopRuntime.8', icon: 'code' },
-    { name: 'DirectX End-User Runtime', desc: 'Legacy DirectX libraries for older games.', winget: 'Microsoft.DirectX', icon: 'game' },
-    { name: 'WebView2 Runtime', desc: 'Microsoft Edge WebView2 runtime.', winget: 'Microsoft.WebView2Runtime', icon: 'globe' }
+    { name: 'Visual C++ Redistributable 2015-2022', icons: 'external-app-vcredist-2015-2022-x64.png', desc: 'Required by most Windows games and apps.', winget: 'Microsoft.VCRedist.2015+.x64', icon: 'cpu' },
+    { name: '.NET Desktop Runtime 8.0', icons: 'external-app-dotnet-runtime-8.png', desc: 'Run .NET desktop applications.', winget: 'Microsoft.DotNet.DesktopRuntime.8', icon: 'code' },
+    { name: 'DirectX End-User Runtime', icons: 'external-app-directx.png', desc: 'Legacy DirectX libraries for older games.', winget: 'Microsoft.DirectX', icon: 'game' },
+    { name: 'WebView2 Runtime', icons: 'windows-app-edge-webview.png', desc: 'Microsoft Edge WebView2 runtime.', winget: 'Microsoft.WebView2Runtime', icon: 'globe' }
   ];
   
   const runtimeContent = activeModuleTab === 2 ? `
@@ -719,7 +771,7 @@ function softwarePage() {
         <div class="software-grid">
           ${runtimeApps.map(app => `
             <article class="software-card">
-              <div class="app-icon-tile">${app.icon.charAt(0).toUpperCase()}</div>
+              ${tileIconHtml(app.name, app.icons)}
               <div class="app-copy"><h4>${esc(app.name)}</h4><small>${esc(app.desc)}</small></div>
               <button class="button primary" data-action="install_package" data-action-args='{"name":"${app.winget.split('.')[0].toLowerCase()}"}'>Install</button>
             </article>
@@ -1335,6 +1387,10 @@ function render() {
   }
   syncUsagePolling();
 }
+document.addEventListener?.('error', event => {
+  const img = event.target;
+  if (img && img.classList?.contains('app-real-icon')) img.parentElement?.classList.add('icon-missing');
+}, true);
 render(); refresh();
 if (window.__TAURI__?.core?.invoke) {
   invoke('is_admin').then(value => { adminSession = Boolean(value); if (page === 'startup') render(); }).catch(() => {});
