@@ -1353,7 +1353,14 @@ function render() {
       const id = element.dataset.saveEmulator;
       const engine = EMULATORS.find(item => item.id === id);
       if (!engine) return;
-      runTask(`Save ${engine.name} configuration`, 'run_action', { action: 'save_emulator_config', args: { name: id, config: emulatorConfigFor(id) } }, false);
+      const config = {
+        cpu: Number(document.querySelector(`[data-engine="${id}"][data-config="cpu"]`)?.value ?? engine.config.cpu),
+        ram: Number(document.querySelector(`[data-engine="${id}"][data-config="ram"]`)?.value ?? engine.config.ram),
+        resolution: document.querySelector(`[data-engine="${id}"][data-config="resolution"]`)?.value ?? engine.config.resolution,
+        fps: Number(document.querySelector(`[data-engine="${id}"][data-config="fps"]`)?.value ?? engine.config.fps),
+        renderer: document.querySelector(`[data-engine="${id}"][data-config="renderer"]`)?.value ?? engine.config.renderer,
+      };
+      runTask(`Save ${engine.name} configuration`, 'run_action', { action: 'save_emulator_config', args: { name: id, config } }, false);
     };
   });
   for (const [selector, handler] of [
