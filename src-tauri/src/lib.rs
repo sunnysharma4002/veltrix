@@ -10,6 +10,23 @@ struct ActionOutcome {
     message: String,
 }
 
+const WALLPAPER_LIGHT: &[u8] = include_bytes!("../../src/assets/wallpaper-veltrix-light.png");
+const WALLPAPER_DARK: &[u8] = include_bytes!("../../src/assets/wallpaper-veltrix-dark.png");
+
+fn write_bundled_wallpaper(theme: &str) -> Result<(), String> {
+    let dir = std::path::PathBuf::from(
+        std::env::var("LOCALAPPDATA").map_err(|e| e.to_string())?,
+    )
+    .join("VeltrixOptimizer");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let bytes = if theme == "dark" {
+        WALLPAPER_DARK
+    } else {
+        WALLPAPER_LIGHT
+    };
+    std::fs::write(dir.join(format!("wallpaper-{theme}.png")), bytes).map_err(|e| e.to_string())
+}
+
 fn ps(script: &str) -> Result<String, String> {
     let script = format!(
         "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[System.Text.Encoding]::UTF8; {script}; if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}"
@@ -504,22 +521,24 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
                 "dark" => "dark",
                 _ => "light",
             };
-            let script = format!(
-                r#"$theme='{theme}'; $dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; Add-Type -AssemblyName System.Drawing; $bmp=New-Object System.Drawing.Bitmap(1920,1080); $g=[System.Drawing.Graphics]::FromImage($bmp); if($theme -eq 'dark'){{$g.Clear([System.Drawing.Color]::FromArgb(255,17,22,29))}}else{{$g.Clear([System.Drawing.Color]::FromArgb(255,223,227,234))}}; $font=New-Object System.Drawing.Font('Segoe UI',72,[System.Drawing.FontStyle]::Bold); $brush=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255,244,81,30)); $g.DrawString('VELTRIX',$font,$brush,100,400); $font2=New-Object System.Drawing.Font('Segoe UI',36); $brush2=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255,166,235,60)); $g.DrawString('OPTIMIZER',$font2,$brush2,100,500); $bmp.Save((Join-Path $dir "wallpaper-$theme.png"),[System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose(); Write-Host 'Wallpaper generated'"#,
-                theme = theme
-            );
-            outcome(ps(&script), "Wallpaper generated.")
+            outcome(
+                write_bundled_wallpaper(theme).map(|_| String::new()),
+                "Wallpaper generated.",
+            )
         }
         "set_wallpaper" => {
             let theme = match arg_str(&args, "theme").as_str() {
                 "dark" => "dark",
                 _ => "light",
             };
-            let script = format!(
-                r#"$theme='{theme}'; $dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; $file=Join-Path $dir "wallpaper-$theme.png"; if(!(Test-Path -LiteralPath $file)){{throw 'Wallpaper not found - generate first'}}; Add-Type -AssemblyName System.Runtime.InteropServices; $sig='[DllImport("user32.dll")] public static extern int SystemParametersInfo(uint uiAction, uint uiParam, string pvParam, uint fWinIni);'; Add-Type -MemberDefinition $sig -Name 'Win32' -Namespace 'User32'; [User32.Win32]::SystemParametersInfo(0x0014,0,$file,0x01|0x02) | Out-Null; Write-Host 'Wallpaper set'"#,
-                theme = theme
-            );
-            outcome(ps(&script), "Wallpaper set as desktop background.")
+            let result = write_bundled_wallpaper(theme).and_then(|_| {
+                let script = format!(
+                    r#"$theme='{theme}'; $dir=Join-Path $env:LOCALAPPDATA 'VeltrixOptimizer'; $file=Join-Path $dir "wallpaper-$theme.png"; Add-Type -AssemblyName System.Runtime.InteropServices; $sig='[DllImport("user32.dll")] public static extern int SystemParametersInfo(uint uiAction, uint uiParam, string pvParam, uint fWinIni);'; Add-Type -MemberDefinition $sig -Name 'Win32' -Namespace 'User32'; [User32.Win32]::SystemParametersInfo(0x0014,0,$file,0x01|0x02) | Out-Null; Write-Host 'Wallpaper set'"#,
+                    theme = theme
+                );
+                ps(&script)
+            });
+            outcome(result, "Wallpaper set as desktop background.")
         }
         "windows_update" => outcome(
             ps("Start-Process ms-settings:windowsupdate"),
