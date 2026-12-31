@@ -663,7 +663,7 @@ function emulatorDetailPage() {
       <div class="preset-grid">${presets}</div>
     </section>
     <section class="panel panel-margin-top">
-      <div class="panel-head">${iconChip('sliders')}<div class="panel-title"><h3>Instance configuration</h3><small>Saved locally to your Veltrix configuration folder.</small></div><button class="button primary" data-save-emulator="${engine.id}">Save configuration</button></div>
+      <div class="panel-head">${iconChip('sliders')}<div class="panel-title"><h3>Instance configuration</h3><small>Saved to emulator registry via Veltrix.</small></div><button class="button primary" data-save-emulator="${engine.id}">Save configuration</button></div>
       <div class="config-grid config-grid-detail">
         <label>CPU threads <select data-engine="${engine.id}" data-config="cpu">${options([2, 4, 6, 8], config.cpu)}</select></label>
         <label>Memory (MB) <select data-engine="${engine.id}" data-config="ram">${options([2048, 4096, 6144, 8192, 12288], config.ram)}</select></label>
