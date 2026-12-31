@@ -557,27 +557,38 @@ fn execute_action(action: &str, args: Option<Value>) -> ActionOutcome {
             if !is_emulator_id(&name) {
                 return ActionOutcome { ok: false, message: "Unsupported emulator".into() };
             }
-            let dir = std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default())
-                .join("VeltrixOptimizer");
-            if let Err(error) = std::fs::create_dir_all(&dir) {
-                return ActionOutcome { ok: false, message: error.to_string() };
-            }
             let config = args
                 .as_ref()
                 .and_then(|value| value.get("config"))
                 .cloned()
                 .unwrap_or_else(|| serde_json::json!({}));
-            let path = dir.join(format!("emulator-{name}.json"));
-            match serde_json::to_string_pretty(&config)
-                .map_err(|error| error.to_string())
-                .and_then(|text| std::fs::write(&path, text).map_err(|error| error.to_string()))
-            {
-                Ok(_) => ActionOutcome {
-                    ok: true,
-                    message: format!("Configuration saved to {}", path.display()),
-                },
-                Err(message) => ActionOutcome { ok: false, message },
-            }
+            let cpu = config.get("cpu").and_then(|v| v.as_u64()).unwrap_or(4) as u32;
+            let ram = config.get("ram").and_then(|v| v.as_u64()).unwrap_or(4096) as u32;
+            let resolution = config.get("resolution").and_then(|v| v.as_str()).unwrap_or("1920x1080");
+            let fps = config.get("fps").and_then(|v| v.as_u64()).unwrap_or(60) as u32;
+            let renderer = config.get("renderer").and_then(|v| v.as_str()).unwrap_or("directx");
+            let (width, height) = match resolution.split_once('x') {
+                Some((w, h)) => (w.parse::<u32>().unwrap_or(1920), h.parse::<u32>().unwrap_or(1080)),
+                None => (1920, 1080),
+            };
+            let force_directx = match renderer {
+                "vulkan" => 3,
+                "opengl" => 1,
+                _ => 0,
+            };
+            let script = match name.as_str() {
+                "gameloop" | "gameloop_connect" => format!(
+                    r#"$key='HKCU:\Software\Tencent\MobileGamePC'; if(-not (Test-Path -LiteralPath $key)){{New-Item -Path $key -Force|Out-Null}}; Set-ItemProperty -LiteralPath $key -Name 'VMCpuCount' -Value {cpu} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'VMMemorySizeInMB' -Value {ram} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'VMResWidth' -Value {width} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'VMResHeight' -Value {height} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'ForceDirectX' -Value {force_directx} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'com.tencent.ig_FPSLevel' -Value {fps} -Type DWord -Force; 'GameLoop configuration written to registry'"#
+                ),
+                "mumu" => format!(
+                    r#"$key='HKCU:\Software\Netease\MuMuPlayerGlobal'; if(-not (Test-Path -LiteralPath $key)){{New-Item -Path $key -Force|Out-Null}}; Set-ItemProperty -LiteralPath $key -Name 'cpu_count' -Value {cpu} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'memory_mb' -Value {ram} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'resolution_width' -Value {width} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'resolution_height' -Value {height} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'renderer' -Value '{renderer}' -Force; 'MuMu configuration written to registry'"#
+                ),
+                "ldplayer" => format!(
+                    r#"$key='HKCU:\Software\LDPlayer'; if(-not (Test-Path -LiteralPath $key)){{New-Item -Path $key -Force|Out-Null}}; Set-ItemProperty -LiteralPath $key -Name 'cpu' -Value {cpu} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'memory' -Value {ram} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'width' -Value {width} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'height' -Value {height} -Type DWord -Force; Set-ItemProperty -LiteralPath $key -Name 'renderer' -Value '{renderer}' -Force; 'LDPlayer configuration written to registry'"#
+                ),
+                _ => return ActionOutcome { ok: false, message: "Unsupported emulator".into() },
+            };
+            outcome(ps(&script), &format!("{} configuration saved to registry.", name))
         }
         "emulator_clear_cache" => {
             let (label, dirs) = match arg_str(&args, "name").as_str() {
