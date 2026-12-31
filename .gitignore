@@ -1,0 +1,10 @@
+node_modules/
+build-target/
+src-tauri/target/
+.cargo-home/
+.impeccable/
+.superpowers/
+dist/
+*.log
+.DS_Store
+Thumbs.db
