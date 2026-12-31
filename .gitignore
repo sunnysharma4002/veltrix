@@ -5,6 +5,7 @@ src-tauri/target/
 .impeccable/
 .superpowers/
 dist/
+docs/
 *.log
 .DS_Store
 Thumbs.db
